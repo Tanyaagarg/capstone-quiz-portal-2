@@ -297,6 +297,7 @@ class GroundedExplainRequest(BaseModel):
     user_query: str = ""
     current_theta: float = 0.0
     mastery_probability: float = 0.5
+    prerequisite_gaps: list[str] = []
 
 class EvaluateAnswerRequest(BaseModel):
     user_id: str
@@ -413,7 +414,8 @@ def api_grounded_explain(req: GroundedExplainRequest):
             student_answer=student_query,
             correct_answer="N/A",
             misconception_tag=None,
-            retrieved_chunks=retrieved
+            retrieved_chunks=retrieved,
+            prerequisite_gaps=req.prerequisite_gaps
         )
         tutor_resp = generate_tutoring_response(context)
         

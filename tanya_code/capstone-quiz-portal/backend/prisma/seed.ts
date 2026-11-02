@@ -39,7 +39,7 @@ async function main() {
       iqScore: 110.0
     },
     create: {
-      username: 'student10',
+      username: 'student1',
       email: 'student@quiz.com',
       password: passwordHash,
       role: 'STUDENT',
@@ -52,6 +52,69 @@ async function main() {
     }
   });
   console.log('Student created/updated:', student.email);
+
+  const student2 = await prisma.user.upsert({
+    where: { email: 'student2@quiz.com' },
+    update: {
+      theta: 1.2,
+      iqScore: 115.0
+    },
+    create: {
+      username: 'student2',
+      email: 'student2@quiz.com',
+      password: passwordHash,
+      role: 'STUDENT',
+      learningStyle: 'Auditory Learner',
+      readingSpeed: 'Above Average',
+      workingMemory: 'High',
+      processingSpeed: 'Average',
+      theta: 1.2,
+      iqScore: 115.0
+    }
+  });
+  console.log('Student created/updated:', student2.email);
+
+  const student3 = await prisma.user.upsert({
+    where: { email: 'student3@quiz.com' },
+    update: {
+      theta: 0.5,
+      iqScore: 105.0
+    },
+    create: {
+      username: 'student3',
+      email: 'student3@quiz.com',
+      password: passwordHash,
+      role: 'STUDENT',
+      learningStyle: 'Kinesthetic Learner',
+      readingSpeed: 'Below Average',
+      workingMemory: 'Average',
+      processingSpeed: 'Low',
+      theta: 0.5,
+      iqScore: 105.0
+    }
+  });
+  console.log('Student created/updated:', student3.email);
+
+  const student4 = await prisma.user.upsert({
+    where: { email: 'student4@quiz.com' },
+    update: {
+      theta: 0.0,
+      iqScore: 100.0
+    },
+    create: {
+      username: 'student4',
+      email: 'student4@quiz.com',
+      password: passwordHash,
+      role: 'STUDENT',
+      learningStyle: 'Visual Learner',
+      readingSpeed: 'Average',
+      workingMemory: 'Average',
+      processingSpeed: 'Average',
+      theta: 0.0,
+      iqScore: 100.0
+    }
+  });
+  console.log('Student created/updated:', student4.email);
 
   // ----------------------------------------------------
   // 3. Create Class 10 Physics Chapters & Topics

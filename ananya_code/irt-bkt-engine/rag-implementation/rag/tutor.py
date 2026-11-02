@@ -74,6 +74,7 @@ STUDENT CONTEXT:
 - They answered: "{context.student_answer}"
 - Correct answer: "{context.correct_answer}"
 - Their misconception: {misconception}
+- Prerequisite gaps: {prereqs}
 
 RETRIEVED TEXTBOOK:
 {retrieved_text}
