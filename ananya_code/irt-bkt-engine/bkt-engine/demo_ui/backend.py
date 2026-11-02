@@ -277,7 +277,7 @@ def submit_quiz(req: QuizSubmitRequest):
 
 
 
-class AnswerSubmit(BaseModel):
+class AdaptiveAnswerSubmit(BaseModel):
     question_id: str
     topic_id: str
     is_correct: bool
@@ -288,7 +288,7 @@ class AnswerSubmit(BaseModel):
 class QuizEvaluationRequest(BaseModel):
     user_id: str
     current_theta: float = 0.0
-    answers: List[AnswerSubmit]
+    answers: List[AdaptiveAnswerSubmit]
 
 class GroundedExplainRequest(BaseModel):
     user_id: str
