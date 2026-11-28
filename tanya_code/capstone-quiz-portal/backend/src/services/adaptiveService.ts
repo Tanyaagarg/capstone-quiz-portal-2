@@ -140,7 +140,7 @@ export class AdaptiveService {
 
   static async getGroundedExplanation(payload: any): Promise<any> {
     try {
-      const response = await axios.post(`${PYTHON_FASTAPI_URL}/api/v1/tutor/hint`, {
+      const response = await axios.post(`${PYTHON_FASTAPI_URL}/api/v1/tutor/grounded-explain`, {
         user_id: payload.userId,
         topic_id: payload.topicId,
         question_text: payload.questionText,
