@@ -130,7 +130,7 @@ export const ChapterManagement: React.FC = () => {
   };
 
   return (
-    <div style={{ maxWidth: '1000px', margin: '0 auto' }}>
+    <div className="page animate-fade-in">
       <div style={{ marginBottom: '32px' }}>
         <h1 className="header-title">Chapter and Topic Management</h1>
         <p className="header-subtitle">Build your Class 10 syllabus structure manually or perform bulk imports using spreadsheets.</p>

@@ -53,7 +53,7 @@ export const StudyList: React.FC = () => {
   }
 
   return (
-    <div>
+    <div className="page animate-fade-in">
       <div style={{ marginBottom: '32px' }}>
         <h1 className="header-title">Study Material</h1>
         <p className="header-subtitle">Select a Class 10 topic below to study the core concepts, read notes, and view solved textbook examples.</p>
