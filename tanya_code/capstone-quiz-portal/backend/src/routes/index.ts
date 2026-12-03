@@ -25,7 +25,7 @@ import {
   getQuizDetailReport
 } from '../controllers/analyticsController';
 import { getKnowledgeGraph, getStudentKnowledgeGraph } from '../controllers/knowledgeGraphController';
-import { getTopicLearningPath, getLearningRecommendations } from '../controllers/learningPathController';
+import { getTopicLearningPath, getLearningRecommendations, getNextQuiz } from '../controllers/learningPathController';
 import { authenticateJWT, requireTeacher, requireStudent } from '../middleware/auth';
 import { upload } from '../middleware/upload';
 
@@ -92,5 +92,9 @@ router.get('/learning-path/me', authenticateJWT, requireStudent, getLearningReco
 router.get('/learning-path/me/:topicId', authenticateJWT, requireStudent, getTopicLearningPath);
 router.get('/learning-path/student/:studentId', authenticateJWT, requireTeacher, getLearningRecommendations);
 router.get('/learning-path/student/:studentId/:topicId', authenticateJWT, requireTeacher, getTopicLearningPath);
+
+// Next quiz: IRT information x BKT need, prerequisites respected
+router.get('/next-quiz/me', authenticateJWT, requireStudent, getNextQuiz);
+router.get('/next-quiz/student/:studentId', authenticateJWT, requireTeacher, getNextQuiz);
 
 export default router;

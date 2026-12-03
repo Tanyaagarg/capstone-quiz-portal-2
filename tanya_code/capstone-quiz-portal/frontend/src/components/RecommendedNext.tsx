@@ -2,47 +2,67 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import client from '../api/client';
 
-interface Step { topicId: string; topicName: string; role: 'prerequisite' | 'target'; masteryPercent: number | null }
-interface Because { topicId: string; topicName: string; masteryPercent: number | null }
-interface Recs { next: Step | null; because: Because | null }
+interface QuizRec {
+  quizId: string;
+  quizTitle: string;
+  topicId: string;
+  topicName: string;
+  chapterName: string;
+  adaptive: boolean;
+  reason: string;
+  expectedCorrectPercent: number;
+}
+interface NextQuiz { theta: number; recommendations: QuizRec[] }
 
 /**
- * Dashboard card: the next topic to study, from the multi-hop learning path of
- * the student's weakest topic (BKT mastery). Hidden until there is something
- * to recommend.
+ * Dashboard card: the next quiz to take, ranked by IRT information at the
+ * student's θ times BKT need, only among topics whose prerequisites are in
+ * place. Hidden when there is nothing to recommend.
  */
 const RecommendedNext: React.FC = () => {
-  const [recs, setRecs] = useState<Recs | null>(null);
+  const [data, setData] = useState<NextQuiz | null>(null);
 
   useEffect(() => {
-    client.get('/learning-path/me').then(res => setRecs(res.data)).catch(() => setRecs(null));
+    client.get('/next-quiz/me').then(res => setData(res.data)).catch(() => setData(null));
   }, []);
 
-  if (!recs?.next || !recs.because) return null;
-  const { next, because } = recs;
-  const isPrereq = next.role === 'prerequisite';
+  const [top, ...rest] = data?.recommendations ?? [];
+  if (!top) return null;
 
   return (
     <div style={{
       background: '#FFFFFF', border: '1px solid var(--border)', borderRadius: '14px',
-      padding: '16px 20px', marginBottom: '28px', boxShadow: 'var(--shadow-sm)',
-      display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '16px', flexWrap: 'wrap'
+      padding: '16px 20px', marginBottom: '28px', boxShadow: 'var(--shadow-sm)'
     }}>
-      <div>
-        <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--ink-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '4px' }}>
-          Recommended next
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '16px', flexWrap: 'wrap' }}>
+        <div style={{ flex: 1, minWidth: '240px' }}>
+          <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--ink-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '4px' }}>
+            Recommended next quiz
+          </div>
+          <div style={{ fontSize: '15px', fontWeight: 700, color: 'var(--ink)' }}>
+            {top.topicName}
+            <span style={{ fontSize: '12px', fontWeight: 500, color: 'var(--ink-muted)', marginLeft: '8px' }}>{top.chapterName}</span>
+          </div>
+          <div style={{ fontSize: '13px', color: 'var(--ink-muted)', marginTop: '2px' }}>{top.reason}.</div>
         </div>
-        <div style={{ fontSize: '15px', fontWeight: 700, color: 'var(--ink)' }}>{next.topicName}</div>
-        <div style={{ fontSize: '13px', color: 'var(--ink-muted)', marginTop: '2px' }}>
-          {isPrereq
-            ? <>Builds the base for <strong>{because.topicName}</strong> ({because.masteryPercent ?? 0}% mastery)
-                {next.masteryPercent === null ? ' — not assessed yet' : ` — currently ${next.masteryPercent}%`}.</>
-            : <>Your weakest topic ({next.masteryPercent ?? 0}% mastery); its prerequisites are in place.</>}
+        <div style={{ display: 'flex', gap: '8px', flexShrink: 0 }}>
+          <Link to={`/student/study/${top.topicId}`} className="btn" style={{ padding: '9px 16px' }}>Study</Link>
+          <Link to={`/student/quiz/${top.quizId}`} className="btn btn-primary" style={{ padding: '9px 20px' }}>
+            Start {top.adaptive ? 'adaptive ' : ''}quiz
+          </Link>
         </div>
       </div>
-      <Link to={`/student/study/${next.topicId}`} className="btn btn-primary" style={{ padding: '9px 20px' }}>
-        Study it
-      </Link>
+      {rest.length > 0 && (
+        <div style={{ fontSize: '12px', color: 'var(--ink-muted)', marginTop: '10px' }}>
+          Also good next:{' '}
+          {rest.map((r, i) => (
+            <React.Fragment key={r.quizId}>
+              {i > 0 && ' · '}
+              <Link to={`/student/study/${r.topicId}`} style={{ color: 'inherit' }}>{r.topicName}</Link>
+            </React.Fragment>
+          ))}
+        </div>
+      )}
     </div>
   );
 };

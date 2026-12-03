@@ -1,6 +1,7 @@
 import prisma from '../config/db';
 import { buildLearningPath, Edge, LearningPathResult, MasteryInfo } from './learningPath';
 import { getTopicMasteryMap, TopicMasteryValue } from './topicMasteryService';
+import { rankQuizzes, CandidateQuiz, TopicState } from './quizRecommender';
 
 /**
  * Learning paths over the knowledge graph, using each student's BKT mastery
@@ -94,4 +95,82 @@ export async function getUpstreamPrerequisiteStatuses(
     ...r.upstream.filter(u => u.topicId !== first)
   ];
   return ordered.map(u => ({ name: meta.get(u.topicId)?.name ?? u.topicId, mastery: u.mastery }));
+}
+
+/**
+ * Next quiz to take, ranked by IRT information at the student's θ times BKT
+ * need, among topics that are not mastered and have no prerequisite gaps
+ * (see quizRecommender for the scoring).
+ */
+export async function getNextQuizRecommendations(userId: string, limit = 3) {
+  const [{ edges, meta }, mastery, user, quizzes] = await Promise.all([
+    loadGraph(),
+    getTopicMasteryMap(userId),
+    prisma.user.findUnique({ where: { id: userId }, select: { theta: true, thetaSe: true } }),
+    prisma.quiz.findMany({
+      where: { isActive: true },
+      select: {
+        id: true, title: true, topicId: true, adaptive: true,
+        questions: { select: { irtA: true, irtB: true, irtC: true } }
+      }
+    })
+  ]);
+  const theta = user?.theta ?? 0;
+
+  const paths = new Map([...meta.keys()].map(id => [id, buildLearningPath(id, edges, mastery)]));
+
+  // Topics the student has started but not mastered, and the gaps blocking them.
+  const unblocks = new Map<string, string[]>();
+  mastery.forEach((m, topicId) => {
+    if (m.status === 'MASTERED' || !paths.has(topicId)) return;
+    for (const step of paths.get(topicId)!.path) {
+      if (step.role !== 'prerequisite') continue;
+      const list = unblocks.get(step.topicId) || [];
+      list.push(topicId);
+      unblocks.set(step.topicId, list);
+    }
+  });
+
+  const topics = new Map<string, TopicState>();
+  for (const topicId of meta.keys()) {
+    const m = mastery.get(topicId);
+    topics.set(topicId, {
+      pKnown: m ? m.value : null,
+      mastered: m?.status === 'MASTERED',
+      ready: paths.get(topicId)!.readyForTarget,
+      unblocks: unblocks.get(topicId) || []
+    });
+  }
+
+  const candidates: CandidateQuiz[] = quizzes.map(q => ({
+    quizId: q.id,
+    topicId: q.topicId,
+    adaptive: q.adaptive,
+    items: q.questions
+      .filter(x => typeof x.irtA === 'number' && typeof x.irtB === 'number' && x.irtA! > 0)
+      .map(x => ({ a: x.irtA!, b: x.irtB!, c: x.irtC ?? 0.25 }))
+  }));
+
+  const quizById = new Map(quizzes.map(q => [q.id, q]));
+  const ranked = rankQuizzes(theta, candidates, topics).slice(0, limit).map(r => {
+    const q = quizById.get(r.quizId)!;
+    const m = mastery.get(r.topicId);
+    const needText = r.needSource === 'bkt'
+      ? `${m?.source === 'bkt' ? 'BKT mastery' : 'Score-based mastery'} ${Math.round((1 - r.need) * 100)}%`
+      : 'not assessed yet';
+    const unblockText = r.unblocks.length
+      ? `; it's a prerequisite gap for ${r.unblocks.map(id => meta.get(id)?.name ?? id).join(', ')}`
+      : '';
+    return {
+      ...r,
+      unblocks: r.unblocks.map(id => ({ topicId: id, topicName: meta.get(id)?.name ?? id })),
+      quizTitle: q.title,
+      adaptive: q.adaptive,
+      topicName: meta.get(r.topicId)?.name ?? r.topicId,
+      chapterName: meta.get(r.topicId)?.chapter ?? '',
+      reason: `${needText}; at your level (θ = ${theta.toFixed(2)}) you'd expect about ${r.expectedCorrectPercent}% correct${unblockText}`
+    };
+  });
+
+  return { theta: +theta.toFixed(3), thetaSe: user?.thetaSe ?? null, recommendations: ranked };
 }
