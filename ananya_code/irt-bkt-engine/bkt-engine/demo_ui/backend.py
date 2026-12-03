@@ -460,7 +460,7 @@ def api_evaluate_answer(req: EvaluateAnswerRequest):
         # Fallback logic
         base_explanation = f"The correct answer is {req.correct_answer}. "
         if req.is_correct:
-            evaluation = f"Great job! {base_explanation}"
+            evaluation = f"Correct! {req.correct_answer} is the right answer. Well done, keep it up!"
         else:
             evaluation = f"You selected {req.selected_answer}, but {base_explanation} Keep reviewing the concept."
             
