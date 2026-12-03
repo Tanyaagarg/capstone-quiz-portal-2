@@ -8,14 +8,17 @@ import { rankQuizzes, CandidateQuiz, TopicState } from './quizRecommender';
  * (score-based fallback where there is no BKT yet).
  */
 
-type TopicMeta = { name: string; chapter: string };
+type TopicMeta = { name: string; chapter: string; diagnostic: boolean };
 
 async function loadGraph() {
   const [edges, topics] = await Promise.all([
     prisma.topicPrerequisite.findMany({ select: { topicId: true, prerequisiteId: true } }),
-    prisma.topic.findMany({ select: { id: true, name: true, chapter: { select: { name: true } } } })
+    prisma.topic.findMany({ select: { id: true, name: true, chapter: { select: { name: true, kind: true } } } })
   ]);
-  const meta = new Map<string, TopicMeta>(topics.map(t => [t.id, { name: t.name, chapter: t.chapter.name }]));
+  const meta = new Map<string, TopicMeta>(topics.map(t => [
+    t.id,
+    { name: t.name, chapter: t.chapter.name, diagnostic: t.chapter.kind === 'DIAGNOSTIC' }
+  ]));
   return { edges: edges as Edge[], meta };
 }
 
@@ -55,7 +58,8 @@ export async function getRecommendations(userId: string) {
   const [{ edges, meta }, mastery] = await Promise.all([loadGraph(), getTopicMasteryMap(userId)]);
 
   const open = [...mastery.entries()]
-    .filter(([id, m]) => meta.has(id) && m.status !== 'MASTERED')
+    // Diagnostic chapters (e.g. Gf) are cognitive tests, not curriculum to study.
+    .filter(([id, m]) => meta.has(id) && !meta.get(id)!.diagnostic && m.status !== 'MASTERED')
     .sort((a, b) => a[1].value - b[1].value);
 
   const topics = open.map(([topicId, m]: [string, TopicMasteryValue]) => {
@@ -142,7 +146,8 @@ export async function getNextQuizRecommendations(userId: string, limit = 3) {
     });
   }
 
-  const candidates: CandidateQuiz[] = quizzes.map(q => ({
+  // Diagnostic chapters (e.g. Gf) are cognitive tests, not curriculum: never recommended.
+  const candidates: CandidateQuiz[] = quizzes.filter(q => meta.has(q.topicId) && !meta.get(q.topicId)!.diagnostic).map(q => ({
     quizId: q.id,
     topicId: q.topicId,
     adaptive: q.adaptive,

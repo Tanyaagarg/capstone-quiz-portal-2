@@ -37,6 +37,7 @@ model User {
 model Chapter {
   id        String   @id @default(uuid())
   name      String   @unique
+  kind      String   @default("CURRICULUM") // "CURRICULUM" | "DIAGNOSTIC" (cognitive tests, e.g. Gf): never recommended as learning
   topics    Topic[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
