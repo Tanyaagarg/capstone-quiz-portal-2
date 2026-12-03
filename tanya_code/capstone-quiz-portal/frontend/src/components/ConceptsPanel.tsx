@@ -18,6 +18,9 @@ interface Concept {
   formula: string | null;
   unit: string | null;
   misconception: string | null;
+  masteryPercent: number | null;
+  masteryStatus: string | null;
+  attemptCount?: number;
   buildsOn: BuildsOn[];
 }
 
@@ -66,11 +69,29 @@ const ConceptsPanel: React.FC<{ topicId: string }> = ({ topicId }) => {
         <ol style={{ margin: 0, padding: '0 18px 14px 38px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
           {concepts.map(c => (
             <li key={c.code} style={{ fontSize: '13px', color: 'var(--ink)' }}>
-              <div>
-                <strong>{c.name}</strong>
-                <span style={{ ...muted, marginLeft: '6px', fontSize: '12px' }}>
-                  {c.code}{c.ncertSection ? ` · NCERT ${c.ncertSection}` : ''}
-                </span>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+                <div>
+                  <strong>{c.name}</strong>
+                  <span style={{ ...muted, marginLeft: '6px', fontSize: '12px' }}>
+                    {c.code}{c.ncertSection ? ` · NCERT ${c.ncertSection}` : ''}
+                  </span>
+                </div>
+                {c.masteryPercent !== null ? (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: '130px' }}>
+                    <div style={{ width: '76px', height: '6px', background: 'var(--paper-2)', borderRadius: '999px', overflow: 'hidden', border: '1px solid var(--border)' }}>
+                      <div style={{
+                        width: `${Math.max(4, Math.min(100, c.masteryPercent))}%`,
+                        height: '100%',
+                        background: c.masteryPercent >= 85 ? '#047857' : c.masteryPercent >= 50 ? '#b45309' : '#b91c1c'
+                      }} />
+                    </div>
+                    <span style={{ fontSize: '12px', fontWeight: 700, color: c.masteryPercent >= 85 ? '#047857' : c.masteryPercent >= 50 ? '#b45309' : '#b91c1c' }}>
+                      {c.masteryPercent}%
+                    </span>
+                  </div>
+                ) : (
+                  <span style={{ ...muted, fontSize: '12px' }}>not assessed</span>
+                )}
               </div>
               {c.description && <div style={{ ...muted, marginTop: '2px' }}>{c.description}</div>}
               {(c.formula || c.unit) && (

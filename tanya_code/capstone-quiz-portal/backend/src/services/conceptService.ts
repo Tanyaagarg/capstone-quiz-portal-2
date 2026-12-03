@@ -19,7 +19,15 @@ export async function getTopicConcepts(topicId: string, userId?: string) {
   });
   if (concepts.length === 0) return { topicId, concepts: [] };
 
-  const mastery = userId ? await getTopicMasteryMap(userId) : new Map();
+  const [mastery, conceptMasteryRows] = userId
+    ? await Promise.all([
+        getTopicMasteryMap(userId),
+        prisma.conceptMastery.findMany({
+          where: { userId, conceptId: { in: concepts.map(c => c.id) } }
+        })
+      ])
+    : [new Map(), []];
+  const conceptMasteryById = new Map(conceptMasteryRows.map(m => [m.conceptId, m]));
   const ids = new Set(concepts.map(c => c.id));
 
   // Teaching order: topological over edges inside this topic, ties by code.
@@ -50,6 +58,7 @@ export async function getTopicConcepts(topicId: string, userId?: string) {
     topicId,
     concepts: order.map(id => {
       const c = byId.get(id)!;
+      const cm = conceptMasteryById.get(id);
       return {
         code: c.code,
         name: c.name,
@@ -61,6 +70,9 @@ export async function getTopicConcepts(topicId: string, userId?: string) {
         difficultyLevel: c.difficultyLevel,
         conceptType: c.conceptType,
         misconception: c.misconception,
+        masteryPercent: cm ? Math.round(cm.pKnown * 100) : null,
+        masteryStatus: cm ? cm.status : null,
+        attemptCount: cm ? cm.attemptCount : 0,
         buildsOn: c.prerequisites
           .sort((a, b) => a.prerequisite.code.localeCompare(b.prerequisite.code, undefined, { numeric: true }))
           .map(p => {
