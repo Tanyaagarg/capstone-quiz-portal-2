@@ -1,7 +1,7 @@
 import axios from 'axios';
 import prisma from '../config/db';
 
-const PYTHON_FASTAPI_URL = process.env.ML_ENGINE_URL || 'http://127.0.0.1:8080';
+const PYTHON_FASTAPI_URL = process.env.PYTHON_FASTAPI_URL || process.env.ML_ENGINE_URL || 'http://127.0.0.1:8080';
 
 export interface EvaluationPayload {
   userId: string;
@@ -37,40 +37,56 @@ export interface DetailedEvaluationPayload {
 
 export interface EvaluationResult {
   newTheta: number;
+  thetaSe?: number;
   masteryProbability: number;
   masteryStatus: string;
   prerequisiteGaps: string[];
+  topicMasteries?: Record<string, number>;
 }
 
 export class AdaptiveService {
   static async evaluateAttempt(payload: EvaluationPayload): Promise<EvaluationResult> {
+    let currentTheta = 0.0;
+    let currentThetaSe = 1.0;
+
     try {
       const user = await prisma.user.findUnique({ where: { id: payload.userId } });
-      const currentTheta = user?.theta ?? 0.0;
+      currentTheta = user?.theta ?? 0.0;
+      currentThetaSe = user?.thetaSe ?? 1.0;
 
       const response = await axios.post(`${PYTHON_FASTAPI_URL}/api/v1/adaptive/evaluate`, {
         user_id: payload.userId,
         current_theta: currentTheta,
-        question_id: payload.questionId,
-        topic_id: payload.topicId,
-        is_correct: payload.isCorrect,
-        time_spent: payload.timeSpent,
-        answer_changes: payload.answerChanges
+        current_theta_se: currentThetaSe,
+        answers: [
+          {
+            question_id: payload.questionId,
+            topic_id: payload.topicId,
+            is_correct: payload.isCorrect,
+            time_spent: payload.timeSpent,
+            answer_changes: payload.answerChanges
+          }
+        ]
       }, { timeout: 120000 });
 
       const newTheta = response.data.new_theta ?? currentTheta;
+      const thetaSe = response.data.theta_se ?? currentThetaSe;
       const masteryProb = response.data.mastery_probability ?? (payload.isCorrect ? 0.85 : 0.45);
+      const masteryStatus = response.data.mastery_status ?? (masteryProb >= 0.85 ? 'MASTERED' : masteryProb >= 0.5 ? 'PROGRESSING' : 'NEEDS_REVISION');
 
       return {
         newTheta,
+        thetaSe,
         masteryProbability: masteryProb,
-        masteryStatus: masteryProb >= 0.85 ? 'MASTERED' : masteryProb >= 0.5 ? 'PROGRESSING' : 'NEEDS_REVISION',
-        prerequisiteGaps: response.data.prerequisite_gaps || []
+        masteryStatus,
+        prerequisiteGaps: response.data.prerequisite_gaps || [],
+        topicMasteries: response.data.topic_masteries || {}
       };
     } catch (err) {
       console.error('Python ML backend evaluation failed:', err);
       return {
-        newTheta: payload.isCorrect ? 0.1 : -0.1,
+        newTheta: currentTheta,
+        thetaSe: currentThetaSe,
         masteryProbability: payload.isCorrect ? 0.8 : 0.2,
         masteryStatus: 'PROGRESSING',
         prerequisiteGaps: []
@@ -82,6 +98,7 @@ export class AdaptiveService {
     try {
       const user = await prisma.user.findUnique({ where: { id: payload.userId } });
       const currentTheta = user?.theta ?? 0.0;
+      const currentThetaSe = user?.thetaSe ?? 1.0;
 
       const snakeCaseAnswers = payload.answers.map(ans => ({
         question_id: ans.questionId,
@@ -94,26 +111,26 @@ export class AdaptiveService {
       const response = await axios.post(`${PYTHON_FASTAPI_URL}/api/v1/adaptive/evaluate`, {
         user_id: payload.userId,
         current_theta: currentTheta,
+        current_theta_se: currentThetaSe,
         answers: snakeCaseAnswers
       }, { timeout: 120000 });
 
       const newTheta = response.data.new_theta ?? currentTheta;
+      const thetaSe = response.data.theta_se ?? currentThetaSe;
       const masteryProb = response.data.mastery_probability ?? 0.5;
+      const masteryStatus = response.data.mastery_status ?? (masteryProb >= 0.85 ? 'MASTERED' : masteryProb >= 0.5 ? 'PROGRESSING' : 'NEEDS_REVISION');
 
       return {
         newTheta,
+        thetaSe,
         masteryProbability: masteryProb,
-        masteryStatus: masteryProb >= 0.85 ? 'MASTERED' : masteryProb >= 0.5 ? 'PROGRESSING' : 'NEEDS_REVISION',
-        prerequisiteGaps: response.data.prerequisite_gaps || []
+        masteryStatus,
+        prerequisiteGaps: response.data.prerequisite_gaps || [],
+        topicMasteries: response.data.topic_masteries || {}
       };
     } catch (err) {
       console.error('Python ML backend quiz evaluation failed:', err);
-      return {
-        newTheta: 0.0,
-        masteryProbability: 0.5,
-        masteryStatus: 'PROGRESSING',
-        prerequisiteGaps: []
-      };
+      throw err; // quizService already catches this and keeps thetaBefore
     }
   }
 

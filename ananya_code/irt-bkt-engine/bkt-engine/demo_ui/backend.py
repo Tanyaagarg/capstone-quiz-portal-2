@@ -18,7 +18,7 @@ _irt_bkt_root= _bkt_engine.parent         # irt-bkt-engine/
 _irt_engine  = _irt_bkt_root / "irt-engine"
 _rag_impl    = _irt_bkt_root / "rag-implementation"
 
-for _p in [str(_bkt_engine), str(_irt_engine), str(_rag_impl)]:
+for _p in [str(_irt_bkt_root), str(_bkt_engine), str(_irt_engine), str(_rag_impl)]:
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
@@ -36,6 +36,7 @@ from irt.bloom_mapper import difficulty_for
 
 from integration.orchestrator import RAGOrchestrator
 from data.seed_questions import get_tagged_questions
+from adaptive_service import AnswerInput, load_default_evaluator
 
 app = FastAPI(title="BKT & IRT Interactive Quiz Engine")
 
@@ -79,6 +80,9 @@ for q in questions_data:
     items[q["id"]] = (1.0, b)  # default discrimination a=1.0
 
 item_bank = IRTItemBank(items=items)
+adaptive_evaluator = load_default_evaluator(
+    extra_items={qid: (a, b, 0.25) for qid, (a, b) in items.items()}
+)
 
 @app.get("/api/quiz")
 def get_quiz():
@@ -288,6 +292,7 @@ class AdaptiveAnswerSubmit(BaseModel):
 class QuizEvaluationRequest(BaseModel):
     user_id: str
     current_theta: float = 0.0
+    current_theta_se: float = 1.0
     answers: List[AdaptiveAnswerSubmit]
 
 class GroundedExplainRequest(BaseModel):
@@ -313,66 +318,26 @@ class EvaluateAnswerRequest(BaseModel):
 @app.post("/api/v1/adaptive/evaluate")
 def api_adaptive_evaluate(req: QuizEvaluationRequest):
     """
-    Called by the Node.js backend after each quiz submission.
-    Runs 2PL IRT theta adjustment and BKT mastery probability calculation.
+    Called by the Node.js backend after each quiz or attempt submission.
+    Runs 3PL EAP theta estimation (centered on current_theta) and
+    per-domain IRT mastery P(theta >= cut_score | responses).
     """
-    if not req.answers:
-        return {
-            "user_id": req.user_id,
-            "new_theta": req.current_theta,
-            "mastery_probability": 0.5,
-            "mastery_status": "NEEDS_REVISION",
-            "prerequisite_gaps": []
-        }
-        
-    responses = []
-    irt_params = []
-    
-    for ans in req.answers:
-        responses.append(AnswerRecord(ans.question_id, ans.is_correct))
-        p = item_bank.get(ans.question_id)
-        if p:
-            irt_params.append(QuestionIRTParameters(ans.question_id, p[0], p[1]))
-        else:
-            irt_params.append(QuestionIRTParameters(ans.question_id, 1.0, 0.0))
-            
-    # Calculate IRT
-    try:
-        theta_result = estimate_theta(responses, irt_params)
-        new_theta = theta_result.theta
-    except Exception as e:
-        print(f"Theta estimation error: {e}")
-        # fallback to heuristic if perfectly correct/incorrect
-        corrects = sum([1 for r in responses if r.is_correct])
-        delta = corrects * 0.15 - (len(responses) - corrects) * 0.1
-        new_theta = max(-3.0, min(3.0, req.current_theta + delta))
-        
-    # Use a basic heuristic for mastery initialization to avoid broken imports
-    mastery_prob = 0.0
-    topics = list(set([a.topic_id for a in req.answers]))
-    for topic_id in topics:
-        topic_answers = [a for a in req.answers if a.topic_id == topic_id]
-        n_attempted = len(topic_answers)
-        n_correct = sum(1 for a in topic_answers if a.is_correct)
-        
-        # Simple heuristic: accuracy blended with theta
-        accuracy = n_correct / n_attempted if n_attempted > 0 else 0.5
-        topic_p_l0 = max(0.1, min(0.95, (accuracy * 0.7) + (new_theta * 0.1)))
-        
-        mastery_prob = max(mastery_prob, topic_p_l0) # Just take max or average
-        
-    # Prerequisite gaps heuristic (simplified)
-    prereq_gaps = []
-    if mastery_prob < 0.5:
-        prereq_gaps.append("prerequisite_concept_placeholder")
-    
-    return {
-        "user_id": req.user_id,
-        "new_theta": round(new_theta, 3),
-        "mastery_probability": round(mastery_prob, 3),
-        "mastery_status": "MASTERED" if mastery_prob >= 0.80 else "NEEDS_REVISION",
-        "prerequisite_gaps": prereq_gaps
-    }
+    answers = [
+        AnswerInput(
+            question_id=ans.question_id,
+            topic_id=ans.topic_id,
+            is_correct=ans.is_correct,
+            time_spent=ans.time_spent,
+            answer_changes=ans.answer_changes,
+        )
+        for ans in req.answers
+    ]
+    return adaptive_evaluator.evaluate(
+        user_id=req.user_id,
+        current_theta=req.current_theta,
+        answers=answers,
+        current_theta_se=req.current_theta_se,
+    ).to_dict()
 
 from rag.tutor import generate_tutoring_response
 from rag.models import TutoringContext

@@ -105,7 +105,7 @@ export const submitQuizAttempt = async (attemptId: string, clientAnswers?: any):
   let prerequisiteGaps: string[] = [];
 
   try {
-    const userBefore = await prisma.user.findUnique({ where: { id: attempt.userId }, select: { theta: true } });
+    const userBefore = await prisma.user.findUnique({ where: { id: attempt.userId }, select: { theta: true, thetaSe: true } });
     thetaBefore = userBefore?.theta ?? 0.0;
 
     const topicId = attempt.quiz.topicId;
@@ -128,10 +128,10 @@ export const submitQuizAttempt = async (attemptId: string, clientAnswers?: any):
     masteryProbability = evalResult.masteryProbability;
     prerequisiteGaps = evalResult.prerequisiteGaps;
 
-    // Persist updated theta to user record
+    // Persist updated theta and thetaSe to user record
     await prisma.user.update({
       where: { id: attempt.userId },
-      data: { theta: thetaAfter }
+      data: { theta: thetaAfter, thetaSe: evalResult.thetaSe ?? userBefore?.thetaSe ?? 1.0 }
     });
   } catch (err) {
     console.warn('Adaptive evaluation failed silently:', err);
