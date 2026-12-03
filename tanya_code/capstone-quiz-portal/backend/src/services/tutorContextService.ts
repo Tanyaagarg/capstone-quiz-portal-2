@@ -1,5 +1,6 @@
 import prisma from '../config/db';
 import { getTopicMasteryMap } from './topicMasteryService';
+import { getUpstreamPrerequisiteStatuses } from './learningPathService';
 
 /**
  * Builds the student-specific context the RAG tutor needs:
@@ -63,9 +64,9 @@ export async function getStudentTopicMastery(userId: string): Promise<Map<string
 }
 
 /**
- * Walk TopicPrerequisite edges for `topicId` and attach the student's mastery
- * of each prerequisite (null when they have never been assessed on it).
- * The Python tutor decides which count as gaps.
+ * Prerequisite statuses for the tutor: every topic up to 3 hops upstream of
+ * `topicId` with the student's mastery (null = never assessed), the weakest
+ * upstream gap first. The Python tutor decides which count as gaps.
  */
 export async function getPrerequisiteStatuses(
   userId: string,
@@ -73,16 +74,8 @@ export async function getPrerequisiteStatuses(
   masteryByTopic?: Map<string, number>
 ): Promise<PrerequisiteStatus[]> {
   if (!topicId) return [];
-  const edges = await prisma.topicPrerequisite.findMany({
-    where: { topicId },
-    include: { prerequisite: true }
-  });
-  if (edges.length === 0) return [];
   const mastery = masteryByTopic || (await getStudentTopicMastery(userId));
-  return edges.map(e => ({
-    name: e.prerequisite.name,
-    mastery: mastery.has(e.prerequisiteId) ? mastery.get(e.prerequisiteId)! : null
-  }));
+  return getUpstreamPrerequisiteStatuses(topicId, mastery, 3);
 }
 
 /** Epoch seconds an attempt was answered (submission time, else start). */

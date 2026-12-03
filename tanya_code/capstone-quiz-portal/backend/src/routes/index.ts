@@ -25,6 +25,7 @@ import {
   getQuizDetailReport
 } from '../controllers/analyticsController';
 import { getKnowledgeGraph, getStudentKnowledgeGraph } from '../controllers/knowledgeGraphController';
+import { getTopicLearningPath, getLearningRecommendations } from '../controllers/learningPathController';
 import { authenticateJWT, requireTeacher, requireStudent } from '../middleware/auth';
 import { upload } from '../middleware/upload';
 
@@ -85,5 +86,11 @@ router.get('/knowledge-graph/me', authenticateJWT, requireStudent, async (req: a
   req.params.studentId = req.user?.id;
   return getStudentKnowledgeGraph(req, res);
 });
+
+// Learning paths (multi-hop prerequisites + BKT mastery)
+router.get('/learning-path/me', authenticateJWT, requireStudent, getLearningRecommendations);
+router.get('/learning-path/me/:topicId', authenticateJWT, requireStudent, getTopicLearningPath);
+router.get('/learning-path/student/:studentId', authenticateJWT, requireTeacher, getLearningRecommendations);
+router.get('/learning-path/student/:studentId/:topicId', authenticateJWT, requireTeacher, getTopicLearningPath);
 
 export default router;

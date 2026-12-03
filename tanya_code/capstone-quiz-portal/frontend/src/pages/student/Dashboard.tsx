@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import client from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
+import RecommendedNext from '../../components/RecommendedNext';
 
 // ── Mastery color ramp helper ─────────────────
 function masteryColor(pct: number): string {
@@ -144,6 +145,9 @@ export const StudentDashboard: React.FC = () => {
           </Link>
         </div>
       </div>
+
+      {/* ── Recommended next (learning path) ── */}
+      <RecommendedNext />
 
       {/* ── Stats Row ────────────────────────── */}
       <div className="stat-grid stagger-1">
