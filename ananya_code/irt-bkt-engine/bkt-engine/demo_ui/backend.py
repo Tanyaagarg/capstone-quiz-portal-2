@@ -37,6 +37,7 @@ from irt.bloom_mapper import difficulty_for
 from integration.orchestrator import RAGOrchestrator
 from data.seed_questions import get_tagged_questions
 from adaptive_service import AnswerInput, load_default_evaluator
+from adaptive_service.evaluator import portal_items_from_sqlite
 
 app = FastAPI(title="BKT & IRT Interactive Quiz Engine")
 
@@ -92,8 +93,14 @@ for q in questions_data:
     items[q["id"]] = (1.0, b)  # default discrimination a=1.0
 
 item_bank = IRTItemBank(items=items)
+# Portal questions with their IRT parameters (dev.db): per-topic mastery cuts
+# and the overall cut come from the questions students actually take.
+# Restart the backend after re-importing questions.
+_portal_items = portal_items_from_sqlite(_prisma_db)
+print(f"Adaptive evaluator: {len(_portal_items)} portal items with IRT parameters from {_prisma_db.name}")
 adaptive_evaluator = load_default_evaluator(
-    extra_items={qid: (a, b, 0.25) for qid, (a, b) in items.items()}
+    extra_items={qid: (a, b, 0.25) for qid, (a, b) in items.items()},
+    portal_items=_portal_items,
 )
 
 @app.get("/api/quiz")
@@ -333,6 +340,7 @@ class GroundedExplainRequest(BaseModel):
     topic_id: str = ""
     topic_name: str = ""
     chapter_name: str = ""
+    question_id: str = ""             # question-bank id when known (exact match)
     question_text: str = ""
     options: Dict[str, str] = {}
     correct_answer: str = ""          # used privately to keep hints accurate; never revealed
@@ -440,6 +448,7 @@ def api_grounded_explain(req: GroundedExplainRequest):
             mode=mode,
             topic_name=_topic_name(req.topic_id, req.topic_name),
             chapter_name=req.chapter_name,
+            question_id=req.question_id,
             question_text=req.question_text,
             options=req.options,
             correct_answer=req.correct_answer,

@@ -70,6 +70,7 @@ export interface GroundedExplanationPayload {
   topicId?: string;
   topicName?: string;
   chapterName?: string;
+  questionId?: string;
   questionText?: string;
   options?: Record<string, string>;
   correctAnswer?: string;   // private: keeps hints accurate, never shown
@@ -251,6 +252,7 @@ export class AdaptiveService {
         topic_id: payload.topicId || '',
         topic_name: payload.topicName || '',
         chapter_name: payload.chapterName || '',
+        question_id: payload.questionId || '',
         question_text: payload.questionText || '',
         options: payload.options || {},
         correct_answer: payload.correctAnswer || '',

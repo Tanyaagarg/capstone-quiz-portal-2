@@ -532,7 +532,8 @@ export const getAttemptEvaluations = async (req: any, res: any) => {
         chapterName: topicCtx.chapterName,
         prerequisites,
         prerequisiteGaps: irtGapNames,
-        questionId: q.id,
+        // Bank id → exact question-bank match (teacher solution, IRT b, shared cache).
+        questionId: q.bankQuestionId || q.id,
         attemptId: attempt.id,
         attemptAt,
         topicHistory
