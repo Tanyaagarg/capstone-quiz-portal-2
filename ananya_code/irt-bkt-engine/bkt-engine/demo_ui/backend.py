@@ -406,6 +406,70 @@ def api_adaptive_evaluate(req: QuizEvaluationRequest):
         current_theta_se=req.current_theta_se,
     ).to_dict()
 
+# ── Computerised adaptive testing: next question after each answer ───────────
+from adaptive_service.cat import CatConfig, CatItem, expected_score, next_step as cat_next_step
+
+
+class CatItemIn(BaseModel):
+    question_id: str
+    irt_a: float
+    irt_b: float
+    irt_c: Optional[float] = None
+
+
+class CatAnsweredIn(CatItemIn):
+    is_correct: bool
+
+
+class CatNextRequest(BaseModel):
+    current_theta: float = 0.0
+    current_theta_se: float = 1.0
+    answered: List[CatAnsweredIn] = []     # this attempt, in the order they were asked
+    pool: List[CatItemIn]                  # every question the quiz may use
+    history: List[CatAnsweredIn] = []      # earlier answers on this topic (other attempts) → starting point
+    seen_before: List[str] = []            # question ids answered in earlier attempts → avoided
+    min_items: int = 6
+    max_items: int = 12
+    se_target: float = 0.40
+    randomesque: int = 3
+
+
+def _cat_item(x: CatItemIn) -> CatItem:
+    return CatItem(x.question_id, x.irt_a, x.irt_b, x.irt_c if x.irt_c is not None else 0.25)
+
+
+@app.post("/api/v1/adaptive/next-item")
+def api_adaptive_next_item(req: CatNextRequest):
+    """
+    Called by the Node backend after each answer in an adaptive quiz. Returns
+    the running EAP ability estimate and the next question to ask (or done).
+    `expected_score` is the IRT true score on the whole pool at that estimate,
+    which the portal stores as the attempt's score so adaptive and fixed
+    attempts stay comparable.
+    """
+    pool = [_cat_item(x) for x in req.pool]
+    answered = [(_cat_item(x), x.is_correct) for x in req.answered]
+    cfg = CatConfig(min_items=max(1, req.min_items), max_items=max(1, req.max_items),
+                    se_target=req.se_target, randomesque=max(1, req.randomesque))
+    history = [(_cat_item(x), x.is_correct) for x in req.history]
+    step = cat_next_step(answered, pool, req.current_theta, req.current_theta_se, cfg,
+                         history=history, seen_before=req.seen_before)
+    return {
+        "theta": step.theta,
+        "theta_se": step.theta_se,
+        "next_question_id": step.next_question_id,
+        "done": step.done,
+        "reason": step.reason,
+        "n_answered": step.n_answered,
+        "information": step.information,
+        "expected_score": round(expected_score(step.theta, pool), 3),
+        "start_theta": step.start_theta,
+        "start_source": step.start_source,
+        "history_used": step.history_used,
+        "pool_size": len(pool),
+    }
+
+
 from rag.pipeline import tutor as rag_tutor, prerequisite_statuses
 from rag.models import ChatMessage
 
