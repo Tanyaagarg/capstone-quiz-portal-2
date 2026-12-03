@@ -9,8 +9,22 @@ IRT feeds BKT in two places:
   * cold start: with no stored state, P(L0) is the 3PL/2PL-implied accuracy
     at the student's theta on this attempt's items (seed_p_l0_from_irt with
     zero observations, so the answers are not counted twice);
-  * per item: P(G) and P(S) come from the item's a/b/c at the student's
-    theta, and P(T) is scaled by the mean difficulty of the attempt's items.
+  * per item: the emission probabilities follow the item's 3PL curve,
+        P(correct | known)     = P3PL(theta + D)   -> P(S) = 1 - P3PL(theta + D)
+        P(correct | not known) = P3PL(theta - D)   -> P(G) = P3PL(theta - D)
+    so a student who knows the topic can still miss a hard item and one who
+    does not can still get an easy item right. D = EMISSION_SPREAD.
+  * learning: P(T), scaled by the mean difficulty of the attempt's items, is
+    applied once between attempts (study happens between quizzes), not after
+    every question of a quiz.
+
+Why (simulation on the portal's 176 calibrated items, see the commit message):
+the previous setting (P(G)/P(S) from parameters.derive_p_g/s_from_irt, slip
+capped at ~0.15, P(T) after every question) predicted 72% correct where
+students scored 64%, had chance-level log-loss, and marked 15-21% of weak
+students (theta < -1) as mastered. This setting cut calibration error from
+about 0.14 to 0.04 and false mastery to 4-9%, both for IRT-like students and
+for classic two-state BKT students.
 
 `theta` should be the ability estimate from BEFORE this attempt, so the same
 answers do not shape both the parameters and the update.
@@ -18,6 +32,7 @@ answers do not shape both the parameters and the update.
 
 from __future__ import annotations
 
+import math
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -34,16 +49,23 @@ from bkt import (  # noqa: E402
     BKTSkillParameters,
     BKTState,
     defaults,
-    derive_p_g_from_irt,
-    derive_p_s_from_irt,
     derive_p_t_from_difficulty,
     seed_p_l0_from_irt,
 )
-from bkt.config import P_L_CLAMP_MAX, P_L_CLAMP_MIN, SEED_PRIOR_MAX, SEED_PRIOR_MIN  # noqa: E402
+from bkt.config import P_G_INFLATED, P_L_CLAMP_MAX, P_L_CLAMP_MIN, SEED_PRIOR_MAX, SEED_PRIOR_MIN  # noqa: E402
 
 # Shared with the IRT evaluator and Node (adaptiveService.ts) so a status
 # means the same thing everywhere.
 PROGRESSING_CUTOFF = 0.50
+
+# Ability gap (logits) between the "known" and "not known" states in the 3PL
+# emission model. 0.5 made mastery nearly unreachable in simulation; 1.5 lost
+# accuracy; 1.0 was the most robust across student models.
+EMISSION_SPREAD = 1.0
+# The engine requires P(T) > 0; within an attempt learning is switched off.
+_NO_LEARNING = 1e-9
+# Keep emissions strictly inside (0, 1).
+_EMISSION_EPS = 1e-3
 
 
 @dataclass
@@ -129,16 +151,24 @@ def _clamp_p_l(p: float) -> float:
     return max(P_L_CLAMP_MIN, min(P_L_CLAMP_MAX, p))
 
 
-def _item_params(obs: BktObservation, theta: float, p_t: float, p_l0: float, skill_id: str) -> BKTSkillParameters:
+def _p3pl(theta: float, a: float, b: float, c: float) -> float:
+    return c + (1.0 - c) / (1.0 + math.exp(-a * (theta - b)))
+
+
+def _item_params(obs: BktObservation, theta: float, p_l0: float, skill_id: str) -> BKTSkillParameters:
+    """Per-item BKT parameters; learning is applied between attempts, not here."""
     if not _has_irt(obs):
         base = defaults(skill_id)
-        return BKTSkillParameters(p_l0=p_l0, p_t=p_t, p_g=base.p_g, p_s=base.p_s, skill_id=skill_id)
+        return BKTSkillParameters(p_l0=p_l0, p_t=_NO_LEARNING, p_g=base.p_g, p_s=base.p_s, skill_id=skill_id)
     c = obs.irt_c if obs.irt_c is not None else 0.0
+    p_known = _p3pl(theta + EMISSION_SPREAD, obs.irt_a, obs.irt_b, c)
+    p_unknown = _p3pl(theta - EMISSION_SPREAD, obs.irt_a, obs.irt_b, c)
+    clamp = lambda x: min(1.0 - _EMISSION_EPS, max(_EMISSION_EPS, x))
     return BKTSkillParameters(
         p_l0=p_l0,
-        p_t=p_t,
-        p_g=derive_p_g_from_irt(theta, obs.irt_b, obs.irt_a, c=c),
-        p_s=derive_p_s_from_irt(theta, obs.irt_b, obs.irt_a, c=c),
+        p_t=_NO_LEARNING,
+        p_g=clamp(p_unknown),
+        p_s=clamp(1.0 - p_known),
         skill_id=skill_id,
         irt_derived=True,
     )
@@ -161,8 +191,11 @@ def update_topic_mastery(
     p_t = derive_p_t_from_difficulty(mean_b) if difficulties else defaults(topic_id).p_t
 
     seeded = False
+    learned_before = None
     if prior is not None:
         p_start = _clamp_p_l(prior.p_known)
+        # Learning since the last attempt (study, tutor, feedback).
+        learned_before = _clamp_p_l(p_start + (1.0 - p_start) * p_t)
         attempts, correct = max(0, prior.attempt_count), max(0, prior.correct_count)
         correct = min(correct, attempts)
     else:
@@ -178,7 +211,7 @@ def update_topic_mastery(
     state = BKTState(
         student_id=student_id,
         skill_id=topic_id,
-        p_l=p_start,
+        p_l=learned_before if learned_before is not None else p_start,
         attempt_count=attempts,
         correct_count=correct,
         is_mastered=p_start >= mastery_threshold,
@@ -187,8 +220,12 @@ def update_topic_mastery(
 
     steps: List[BktStep] = []
     for obs in observations:
-        params = _item_params(obs, theta, p_t, p_l0, topic_id)
+        params = _item_params(obs, theta, p_l0, topic_id)
         rt_ms = int(obs.time_spent_sec * 1000) if obs.time_spent_sec and obs.time_spent_sec > 0 else None
+        # The engine's fast-guess check raises P(G) to P_G_INFLATED; skip it on
+        # items where that would make P(G) + P(S) >= 1 (hard items, high slip).
+        if P_G_INFLATED + params.p_s >= 1.0 - _EMISSION_EPS:
+            rt_ms = None
         res = BKTEngine.update(
             state,
             obs.is_correct,
@@ -205,7 +242,7 @@ def update_topic_mastery(
             p_known_after=res.new_state.p_l,
             p_guess=res.p_g_used,
             p_slip=res.p_s_used,
-            p_learn=res.p_t_used,
+            p_learn=p_t if (learned_before is not None and not steps) else 0.0,
             flagged_guess=res.was_flagged_guess,
         ))
         state = res.new_state

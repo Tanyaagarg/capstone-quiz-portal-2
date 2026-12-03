@@ -77,3 +77,44 @@ def test_classify_bands():
     assert classify(0.99) == "MASTERED"
     assert classify(0.6) == "PROGRESSING"
     assert classify(0.2) == "NEEDS_REVISION"
+
+
+def test_a_student_who_knows_the_topic_can_still_miss_a_hard_item():
+    # Emission follows the 3PL curve: on an item well above the student's
+    # ability, slip is high, so a miss is weak evidence of not knowing.
+    hard = update_topic_mastery(student_id="s", topic_id="t", theta=0.0,
+                                prior=BktPrior(0.8), observations=_obs([False], b=2.5))
+    easy = update_topic_mastery(student_id="s", topic_id="t", theta=0.0,
+                                prior=BktPrior(0.8), observations=_obs([False], b=-2.5))
+    assert hard.steps[0].p_slip > 0.35
+    assert hard.p_known > easy.p_known
+
+
+def test_no_learning_within_an_attempt():
+    # Without learning mid-quiz, a run of wrong answers can only lower P(known).
+    res = update_topic_mastery(student_id="s", topic_id="t", theta=0.0,
+                               prior=BktPrior(0.5), observations=_obs([False] * 5))
+    for st in res.steps:
+        assert st.p_known_after < st.p_known_before
+    # only the first step carries the learning since the previous attempt
+    assert all(st.p_learn == 0.0 for st in res.steps[1:])
+
+
+def test_learning_is_applied_once_between_attempts():
+    res = update_topic_mastery(student_id="s", topic_id="t", theta=0.0,
+                               prior=BktPrior(0.4, 5, 3), observations=_obs([True, True]))
+    assert res.p_known_before == pytest.approx(0.4)        # stored value, as shown in history
+    assert res.steps[0].p_known_before > 0.4               # plus learning since last attempt
+    assert res.steps[0].p_learn > 0 and res.steps[1].p_learn == 0.0
+
+
+def test_first_attempt_has_no_learning_step():
+    res = update_topic_mastery(student_id="s", topic_id="t", theta=0.0, observations=_obs([True]))
+    assert res.steps[0].p_known_before == pytest.approx(res.p_known_before)
+
+
+def test_fast_correct_answer_on_a_hard_item_does_not_break_the_model():
+    # The engine's fast-guess check would push P(G)+P(S) >= 1 here; it must be skipped.
+    obs = [BktObservation("q", True, 1.5, 3.0, 0.25, 0.5)]
+    res = update_topic_mastery(student_id="s", topic_id="t", theta=-1.0, prior=BktPrior(0.3), observations=obs)
+    assert 0 < res.p_known < 1
