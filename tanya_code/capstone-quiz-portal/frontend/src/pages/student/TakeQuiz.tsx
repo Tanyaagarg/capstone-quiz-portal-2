@@ -2,6 +2,8 @@ import React, { useEffect, useState, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 import client from '../../api/client';
+import { AdaptiveQuiz } from './AdaptiveQuiz';
+import type { AdaptiveState } from './AdaptiveQuiz';
 
 interface Question {
   id: string;
@@ -58,6 +60,8 @@ export const TakeQuiz: React.FC = () => {
   const [hintLevels, setHintLevels] = useState<Record<string, number>>({});
 
   const questionTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Set when the attempt is adaptive: the AdaptiveQuiz component takes over.
+  const [adaptive, setAdaptive] = useState<{ attemptId: string; startedAt: string; state: AdaptiveState } | null>(null);
 
   useEffect(() => {
     const startQuizSession = async () => {
@@ -65,11 +69,20 @@ export const TakeQuiz: React.FC = () => {
         const res = await client.get(`/quizzes/${id}`);
         const quizData: QuizData = res.data;
         setQuiz(quizData);
-        setTimeLeft(quizData.duration);
 
         // Start attempt in backend
         const attemptRes = await client.post(`/quizzes/${id}/start`);
         setAttemptId(attemptRes.data.attempt.id);
+
+        if (attemptRes.data.attempt.adaptive && attemptRes.data.adaptiveState) {
+          setAdaptive({
+            attemptId: attemptRes.data.attempt.id,
+            startedAt: attemptRes.data.attempt.startedAt,
+            state: attemptRes.data.adaptiveState
+          });
+          return;
+        }
+        setTimeLeft(quizData.duration);
 
         // Initialize statuses
         const initialMap: Record<string, QuestionStatus> = {};
@@ -138,6 +151,17 @@ export const TakeQuiz: React.FC = () => {
 
   if (loading) return <div className="loading animate-fade-in">Launching JEE Mains Physics Exam Portal...</div>;
   if (error || !quiz) return <div className="alert alert-danger animate-fade-in" style={{ margin: '40px' }}>{error || 'Quiz not found'}</div>;
+  if (adaptive) {
+    return (
+      <AdaptiveQuiz
+        attemptId={adaptive.attemptId}
+        startedAt={adaptive.startedAt}
+        initialState={adaptive.state}
+        quiz={{ title: quiz.title, duration: quiz.duration, topicId: quiz.topicId }}
+      />
+    );
+  }
+  if (quiz.questions.length === 0) return <div className="alert alert-danger animate-fade-in" style={{ margin: '40px' }}>This quiz has no questions yet.</div>;
 
   const currentQ = quiz.questions[currentIndex];
   const currentStat = qStatuses[currentQ.id] || { selectedOption: null, state: 'NOT_VISITED', timeSpent: 0, answerChanges: 0 };

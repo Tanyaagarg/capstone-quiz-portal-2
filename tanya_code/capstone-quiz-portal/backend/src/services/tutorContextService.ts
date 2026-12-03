@@ -115,12 +115,23 @@ export async function getTopicAttemptHistory(userId: string, topicId: string, li
     take: limit,
     include: { responses: { select: { selectedAnswer: true, question: { select: { correctAnswer: true } } } } }
   });
-  return attempts.reverse().map(att => ({
-    attempt_id: att.id,
-    at: attemptTime(att),
-    correct: att.responses.filter(r => r.selectedAnswer === r.question.correctAnswer).length,
-    total: att.responses.length
-  })).filter(a => a.total > 0);
+  return attempts.reverse().map(att => {
+    if (att.adaptive) {
+      // An adaptive quiz keeps every student near ~60% correct by design, so
+      // "all correct" never happens. Count the attempt as a success when the
+      // IRT mastery it produced reached PROGRESSING (>= 0.5).
+      let mastery = 0;
+      try { mastery = JSON.parse(att.evaluationJson || '{}').masteryProbability ?? 0; } catch { /* keep 0 */ }
+      const asked = att.responses.filter(r => r.selectedAnswer !== null).length;
+      return { attempt_id: att.id, at: attemptTime(att), correct: mastery >= 0.5 ? 1 : 0, total: asked > 0 ? 1 : 0 };
+    }
+    return {
+      attempt_id: att.id,
+      at: attemptTime(att),
+      correct: att.responses.filter(r => r.selectedAnswer === r.question.correctAnswer).length,
+      total: att.responses.length
+    };
+  }).filter(a => a.total > 0);
 }
 
 /** Map topic IDs (e.g. IRT gap IDs) to topic names; unknown IDs are dropped. */

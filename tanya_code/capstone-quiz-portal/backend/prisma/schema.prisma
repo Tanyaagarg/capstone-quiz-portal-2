@@ -87,6 +87,7 @@ model Quiz {
   duration    Int           // Duration in seconds
   isActive    Boolean       @default(true)
   shuffle     Boolean       @default(false)
+  adaptive    Boolean       @default(false) // CAT: questions chosen one at a time by IRT
   difficulty  String        // "EASY" | "MEDIUM" | "HARD"
   questions   Question[]
   attempts    QuizAttempt[]
@@ -128,6 +129,8 @@ model QuizAttempt {
   score          Float?
   status         String             @default("IN_PROGRESS") // "IN_PROGRESS" | "COMPLETED"
   evaluationJson String?            // Stored AdaptiveUpdate JSON from Python ML
+  adaptive       Boolean            @default(false) // taken as a CAT (fixed at start)
+  thetaTrace     String?            // CAT: JSON [{questionId, correct, theta, thetaSe}] after each answer
   responses      QuestionResponse[]
   createdAt   DateTime           @default(now())
   updatedAt   DateTime           @updatedAt

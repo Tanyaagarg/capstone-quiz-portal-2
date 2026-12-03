@@ -96,7 +96,75 @@ export interface EvaluationResult {
   topicMasteries?: Record<string, number>;
 }
 
+export interface CatItemPayload {
+  questionId: string;
+  irtA: number;
+  irtB: number;
+  irtC?: number | null;
+}
+
+export interface CatNextPayload {
+  currentTheta: number;
+  currentThetaSe: number;
+  answered: (CatItemPayload & { isCorrect: boolean })[];
+  pool: CatItemPayload[];
+  history?: (CatItemPayload & { isCorrect: boolean })[];   // earlier answers on this topic
+  seenBefore?: string[];                                    // question ids answered in earlier attempts
+  minItems: number;
+  maxItems: number;
+  seTarget: number;
+  randomesque: number;
+}
+
+export interface CatStep {
+  theta: number;
+  thetaSe: number;
+  nextQuestionId: string | null;
+  done: boolean;
+  reason: string;
+  nAnswered: number;
+  expectedScore: number;
+  startTheta?: number;
+  startSource?: string;
+  historyUsed?: number;
+}
+
+const catItem = (x: CatItemPayload) => ({
+  question_id: x.questionId,
+  irt_a: x.irtA,
+  irt_b: x.irtB,
+  ...(typeof x.irtC === 'number' ? { irt_c: x.irtC } : {})
+});
+
 export class AdaptiveService {
+  /** CAT: running ability estimate + next question after each answer (throws if Python is down). */
+  static async nextCatItem(payload: CatNextPayload): Promise<CatStep> {
+    const { data } = await axios.post(`${PYTHON_FASTAPI_URL}/api/v1/adaptive/next-item`, {
+      current_theta: payload.currentTheta,
+      current_theta_se: payload.currentThetaSe,
+      answered: payload.answered.map(a => ({ ...catItem(a), is_correct: a.isCorrect })),
+      pool: payload.pool.map(catItem),
+      history: (payload.history || []).map(a => ({ ...catItem(a), is_correct: a.isCorrect })),
+      seen_before: payload.seenBefore || [],
+      min_items: payload.minItems,
+      max_items: payload.maxItems,
+      se_target: payload.seTarget,
+      randomesque: payload.randomesque
+    }, { timeout: 15000 });
+    return {
+      theta: data.theta,
+      thetaSe: data.theta_se,
+      nextQuestionId: data.next_question_id ?? null,
+      done: !!data.done,
+      reason: data.reason,
+      nAnswered: data.n_answered,
+      expectedScore: data.expected_score,
+      startTheta: data.start_theta,
+      startSource: data.start_source,
+      historyUsed: data.history_used
+    };
+  }
+
   static async evaluateAttempt(payload: EvaluationPayload): Promise<EvaluationResult> {
     let currentTheta = 0.0;
     let currentThetaSe = 1.0;

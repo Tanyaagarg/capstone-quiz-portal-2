@@ -16,6 +16,7 @@ export const getChapters = async (req: Request, res: Response) => {
                 title: true,
                 difficulty: true,
                 duration: true,
+                adaptive: true,
                 _count: {
                   select: { questions: true }
                 }

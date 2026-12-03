@@ -9,7 +9,7 @@ interface TopicDetail {
   id: string;
   name: string;
   chapter: { name: string };
-  quizzes: { id: string; title: string; difficulty: string; duration: number; _count: { questions: number } }[];
+  quizzes: { id: string; title: string; difficulty: string; duration: number; adaptive?: boolean; _count: { questions: number } }[];
 }
 interface ChatMsg { id: string; message: string; sender: 'USER' | 'AI'; sources?: { ref?: string; title: string; excerpt: string; page?: string }[]; }
 
@@ -317,14 +317,15 @@ export const StudyConcept: React.FC = () => {
                       <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                         <span className={`badge badge-${quiz.difficulty.toLowerCase()}`}>{quiz.difficulty}</span>
                         <span style={{ fontSize: '12px', color: 'var(--ink-muted)', fontWeight: 500 }}>
-                          {quiz._count?.questions} questions · {Math.round(quiz.duration / 60)} min
+                          {quiz.adaptive ? `up to 12 of ${quiz._count?.questions}` : quiz._count?.questions} questions · {Math.round(quiz.duration / 60)} min
                         </span>
                         <span style={{
-                          fontSize: '11px', fontWeight: 700, padding: '2px 8px',
-                          borderRadius: '20px', background: 'var(--accent-light)',
-                          color: 'var(--accent-dark)', border: '1px solid var(--accent-border)'
-                        }}>
-                          Adjusted to your θ
+                          fontSize: '11px', fontWeight: 700, padding: '2px 8px', borderRadius: '20px',
+                          background: quiz.adaptive ? 'rgba(79,70,229,0.10)' : 'var(--paper-2)',
+                          color: quiz.adaptive ? '#4338ca' : 'var(--ink-muted)',
+                          border: `1px solid ${quiz.adaptive ? 'rgba(79,70,229,0.3)' : 'var(--border)'}`
+                        }} title={quiz.adaptive ? 'Each question is chosen from your answers and topic mastery' : 'Everyone gets the same questions'}>
+                          {quiz.adaptive ? '⚡ Adaptive' : 'Fixed'}
                         </span>
                       </div>
                     </div>

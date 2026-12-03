@@ -1,6 +1,7 @@
 import prisma from '../config/db';
 import { getQuizProgress, deleteQuizProgress } from '../config/redis';
 import { AdaptiveService } from './adaptiveService';
+import { submitAdaptiveAttempt } from './adaptiveQuizService';
 
 export const submitQuizAttempt = async (attemptId: string, clientAnswers?: any): Promise<any> => {
   // 1. Fetch the attempt along with quiz and questions
@@ -21,6 +22,12 @@ export const submitQuizAttempt = async (attemptId: string, clientAnswers?: any):
 
   if (attempt.status === 'COMPLETED') {
     return attempt;
+  }
+
+  // Adaptive attempts: only the served questions count, answers are already
+  // saved server-side, and the score is the IRT expected score.
+  if (attempt.adaptive) {
+    return submitAdaptiveAttempt(attemptId);
   }
 
   // 2. Fetch answers from Redis (auto-save state)

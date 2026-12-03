@@ -13,6 +13,7 @@ import {
   startQuizAttempt,
   autoSaveAttempt,
   submitQuiz,
+  answerAdaptive,
   toggleQuizStatus,
   getAttemptResults,
   getAttemptEvaluations
@@ -74,6 +75,7 @@ router.post('/quizzes/:quizId/start', authenticateJWT, requireStudent, startQuiz
 router.post('/attempts/start', authenticateJWT, requireStudent, startQuizAttempt);
 router.post('/attempts/:attemptId/save', authenticateJWT, requireStudent, autoSaveAttempt);
 router.post('/attempts/:attemptId/submit', authenticateJWT, requireStudent, submitQuiz);
+router.post('/attempts/:attemptId/answer', authenticateJWT, requireStudent, answerAdaptive);
 router.get('/analytics/student', authenticateJWT, requireStudent, getStudentDashboard);
 
 // Knowledge Graph (available to all authenticated users)

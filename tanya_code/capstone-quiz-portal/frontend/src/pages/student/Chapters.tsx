@@ -24,7 +24,7 @@ function chapterColor(chName: string): string {
   return 'var(--ink)';
 }
 
-interface QuizInfo { id: string; title: string; difficulty: string; duration: number; _count: { questions: number }; }
+interface QuizInfo { id: string; title: string; difficulty: string; duration: number; adaptive?: boolean; _count: { questions: number }; }
 interface TopicInfo { id: string; name: string; quizzes: QuizInfo[]; }
 interface ChapterInfo { id: string; name: string; topics: TopicInfo[]; }
 
@@ -190,6 +190,16 @@ export const StudentChapters: React.FC = () => {
                                       {topic.quizzes[0].difficulty}
                                     </span>
                                   )}
+                                  {hasQuiz && (
+                                    <span style={{
+                                      fontSize: '10.5px', fontWeight: 700, padding: '2px 8px', borderRadius: '20px',
+                                      background: topic.quizzes[0].adaptive ? 'rgba(79,70,229,0.10)' : 'var(--paper-2)',
+                                      color: topic.quizzes[0].adaptive ? '#4338ca' : 'var(--ink-muted)',
+                                      border: `1px solid ${topic.quizzes[0].adaptive ? 'rgba(79,70,229,0.3)' : 'var(--border)'}`
+                                    }} title={topic.quizzes[0].adaptive ? 'Each question is chosen from your answers and topic mastery' : 'Everyone gets the same questions'}>
+                                      {topic.quizzes[0].adaptive ? '⚡ Adaptive' : 'Fixed'}
+                                    </span>
+                                  )}
                                 </div>
                               </div>
 
@@ -249,8 +259,11 @@ export const StudentChapters: React.FC = () => {
             </h2>
             <p style={{ fontSize: '14px', color: 'var(--ink-muted)', lineHeight: 1.6, marginBottom: '20px' }}>
               <strong style={{ color: 'var(--ink)' }}>{selectedQuiz.title}</strong> —{' '}
-              {selectedQuiz._count?.questions} questions, {Math.round(selectedQuiz.duration / 60)} minutes.
-              Your progress saves automatically.
+              {selectedQuiz.adaptive
+                ? <>adaptive quiz: up to 12 of {selectedQuiz._count?.questions} questions, {Math.round(selectedQuiz.duration / 60)} minutes.
+                    Each question is chosen from your answers so far and your mastery of this topic, and its difficulty is shown.</>
+                : <>{selectedQuiz._count?.questions} questions, {Math.round(selectedQuiz.duration / 60)} minutes.</>}
+              {' '}Your progress saves automatically.
             </p>
             <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end' }}>
               <button className="btn btn-outline" onClick={() => setShowConfirmModal(false)} disabled={startingQuiz}>
