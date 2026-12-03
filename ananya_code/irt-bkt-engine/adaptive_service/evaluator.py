@@ -42,6 +42,9 @@ DOMAIN_TARGET_SCORE = 0.70
 GAP_Z_THRESHOLD = -1.645  # one-sided alpha = 0.05
 MIN_ITEMS_FOR_GAP = 8
 DRIFT_SD = 0.3  # allows real ability change between sessions
+# Prior spread for a single topic's ability around the overall estimate: wide
+# enough that a topic's own answers dominate (same value as cat.topic_start).
+TOPIC_PRIOR_SD = 1.0
 
 DEFAULT_CHC_BANK_PATH = _IRT_ENGINE_DIR / "data" / "item_bank_chc_v1.json"
 DEFAULT_CLUSTER_PRIORS_PATH = _IRT_ENGINE_DIR / "data" / "cluster_priors.json"
@@ -301,7 +304,10 @@ class AdaptiveServiceEvaluator:
         )
         overall_mastery = _p_above_cut(grid, post_all, self.overall_cut)
 
-        # B1: Criterion-referenced mastery P(theta >= cut_k | all calibrated responses)
+        # B1: Criterion-referenced mastery P(theta_k >= cut_k | this topic's responses).
+        # Each topic gets its own posterior from its own answers, centred on the
+        # overall prior but wider (TOPIC_PRIOR_SD), so acing one topic and
+        # failing another gives high and low mastery respectively.
         by_topic: Dict[str, List[AnswerRecord]] = defaultdict(list)
         for ans in calibrated_answers:
             topic_key = self.item_bank.topic_for(ans.question_id, ans.topic_id)
@@ -310,7 +316,13 @@ class AdaptiveServiceEvaluator:
         topic_masteries: Dict[str, float] = {}
         for topic_id in by_topic:
             cut_k = self.domain_cuts.get(topic_id, self.cut_score)
-            topic_masteries[topic_id] = round(_p_above_cut(grid, post_all, cut_k), 4)
+            _, grid_k, post_k = estimate_theta_eap(
+                by_topic[topic_id],
+                params_map,
+                prior_mean=prior_mean,
+                prior_sd=max(prior_sd, TOPIC_PRIOR_SD),
+            )
+            topic_masteries[topic_id] = round(_p_above_cut(grid_k, post_k, cut_k), 4)
 
         # B2: Leave-one-domain-out gap detection (domains with >= MIN_ITEMS_FOR_GAP items)
         domain_z_scores: Dict[str, float] = {}
