@@ -2,6 +2,7 @@ import prisma from '../config/db';
 import { getQuizProgress, deleteQuizProgress } from '../config/redis';
 import { AdaptiveService } from './adaptiveService';
 import { submitAdaptiveAttempt } from './adaptiveQuizService';
+import { updateBktMastery, BktSummary } from './bktMasteryService';
 
 export const submitQuizAttempt = async (attemptId: string, clientAnswers?: any): Promise<any> => {
   // 1. Fetch the attempt along with quiz and questions
@@ -114,10 +115,12 @@ export const submitQuizAttempt = async (attemptId: string, clientAnswers?: any):
   let untestableDomains: string[] = [];
   let domainZScores: Record<string, number> = {};
   let gapSummary = '';
+  let thetaSeBefore: number | null = null;
 
   try {
     const userBefore = await prisma.user.findUnique({ where: { id: attempt.userId }, select: { theta: true, thetaSe: true } });
     thetaBefore = userBefore?.theta ?? 0.0;
+    thetaSeBefore = userBefore?.thetaSe ?? null;
 
     const topicId = attempt.quiz.topicId;
     const allAnswers = questions.map((question) => {
@@ -162,6 +165,29 @@ export const submitQuizAttempt = async (attemptId: string, clientAnswers?: any):
     thetaAfter = thetaBefore;
   }
 
+  // 6b. BKT topic mastery from this attempt's answered questions (skipped
+  // questions are not evidence either way), starting from the stored P(known).
+  const bkt: BktSummary | null = await updateBktMastery({
+    userId: attempt.userId,
+    topicId: attempt.quiz.topicId,
+    quizAttemptId: attemptId,
+    thetaBefore,
+    thetaSeBefore,
+    answers: questions
+      .filter((question) => mergedAnswers[question.id]?.selectedAnswer)
+      .map((question) => {
+        const answerData = mergedAnswers[question.id];
+        return {
+          questionId: question.id,
+          isCorrect: answerData.selectedAnswer === question.correctAnswer,
+          irtA: question.irtA,
+          irtB: question.irtB,
+          irtC: question.irtC,
+          timeSpent: typeof answerData.timeSpent === 'number' ? answerData.timeSpent : null
+        };
+      })
+  });
+
   const adaptiveUpdate = {
     thetaBefore: parseFloat(thetaBefore.toFixed(3)),
     thetaAfter: parseFloat(thetaAfter.toFixed(3)),
@@ -171,7 +197,8 @@ export const submitQuizAttempt = async (attemptId: string, clientAnswers?: any):
     possibleGaps,
     untestableDomains,
     domainZScores,
-    gapSummary
+    gapSummary,
+    bkt
   };
 
   await prisma.quizAttempt.update({
