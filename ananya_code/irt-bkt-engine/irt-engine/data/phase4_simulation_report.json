@@ -1,0 +1,45 @@
+{
+  "claim_scope": "validated_in_simulation_only",
+  "planted_parameters": {
+    "n_students": 300,
+    "n_steps": 15,
+    "p_t_true": 0.2,
+    "p_s_true": 0.1,
+    "c_guess": 0.25,
+    "rapid_guess_rate": 0.15
+  },
+  "em_parameter_recovery": {
+    "raw_with_rapid_guesses": {
+      "p_l0": 0.33,
+      "p_t": 0.2178,
+      "p_g": 0.2612,
+      "p_s": 0.1877
+    },
+    "rapid_guess_filtered_rt_ge_1500ms": {
+      "p_l0": 0.3621,
+      "p_t": 0.2347,
+      "p_g": 0.2558,
+      "p_s": 0.0879
+    }
+  },
+  "online_mastery_tracking": {
+    "standard_bkt": {
+      "mastery_rmse": 0.2777,
+      "mastery_r": 0.7429,
+      "mastery_acc_05": 0.8804,
+      "next_obs_brier": 0.1974
+    },
+    "irt_seeded_3pl_bkt": {
+      "mastery_rmse": 0.2573,
+      "mastery_r": 0.7777,
+      "mastery_acc_05": 0.9098,
+      "next_obs_brier": 0.1959
+    },
+    "effort_moderated_irt_3pl_bkt": {
+      "mastery_rmse": 0.2564,
+      "mastery_r": 0.7794,
+      "mastery_acc_05": 0.9104,
+      "next_obs_brier": 0.1957
+    }
+  }
+}
