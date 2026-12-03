@@ -2,18 +2,26 @@
 embedder.py — sentence-transformers wrapper for generating text embeddings.
 """
 
+import threading
 from typing import List
 from sentence_transformers import SentenceTransformer
 from .models import TextbookChunk, EmbeddedChunk
 from .config import EMBEDDING_MODEL
 
-# Load model lazily
+# Load model lazily, once. FastAPI runs sync endpoints in a thread pool, so
+# concurrent requests (e.g. the quiz review fetching two answers at a time)
+# would otherwise each load their own copy and run PyTorch in parallel, which
+# oversubscribes the CPU and stalls both requests. One lock covers loading and
+# encoding; a single query encodes in milliseconds, so serialising is cheap.
 _model = None
+_lock = threading.Lock()
 
 def _get_model() -> SentenceTransformer:
     global _model
     if _model is None:
-        _model = SentenceTransformer(EMBEDDING_MODEL)
+        with _lock:
+            if _model is None:
+                _model = SentenceTransformer(EMBEDDING_MODEL)
     return _model
 
 def embed_chunks(chunks: List[TextbookChunk]) -> List[EmbeddedChunk]:
@@ -28,7 +36,8 @@ def embed_chunks(chunks: List[TextbookChunk]) -> List[EmbeddedChunk]:
         else f"{chunk.concept_name}. {chunk.text}"
         for chunk in chunks
     ]
-    embeddings = model.encode(texts, show_progress_bar=False)
+    with _lock:
+        embeddings = model.encode(texts, show_progress_bar=False)
     
     embedded_chunks = []
     for i, chunk in enumerate(chunks):
@@ -40,5 +49,6 @@ def embed_chunks(chunks: List[TextbookChunk]) -> List[EmbeddedChunk]:
 def embed_query(query: str) -> List[float]:
     """Generate embedding for a single query string."""
     model = _get_model()
-    embedding = model.encode([query], show_progress_bar=False)[0]
+    with _lock:
+        embedding = model.encode([query], show_progress_bar=False)[0]
     return embedding.tolist()
