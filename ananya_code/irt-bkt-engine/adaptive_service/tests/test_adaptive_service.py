@@ -23,7 +23,8 @@ from adaptive_service import (
     classify_mastery,
     load_default_evaluator,
 )
-from adaptive_service.evaluator import poisson_binomial_cdf
+from adaptive_service.evaluator import DEFAULT_CLUSTER_PRIORS_PATH, poisson_binomial_cdf
+from irt.cluster_priors import load_cluster_priors
 from backend import AdaptiveAnswerSubmit, QuizEvaluationRequest, api_adaptive_evaluate
 
 
@@ -191,3 +192,12 @@ def test_poisson_binomial_cdf_exact_and_no_evidence_wording() -> None:
         answers=[AnswerInput("c6cf8958-6af8-42bb-81e0-aa8aabc009d3", "Gf", True)],
     )
     assert "No statistical evidence" in res_none.gap_summary
+
+
+def test_average_profile_gets_neutral_prior_and_disabled_by_default() -> None:
+    evaluator = load_default_evaluator()
+    assert evaluator.cluster_priors is None
+
+    m = load_cluster_priors(DEFAULT_CLUSTER_PRIORS_PATH)
+    _, mu, sd = m.predict_prior(m.scaler_mean)
+    assert abs(mu) < 0.15 and sd >= 0.6

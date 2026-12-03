@@ -31,6 +31,7 @@ if str(_IRT_ENGINE_DIR) not in sys.path:
     sys.path.insert(0, str(_IRT_ENGINE_DIR))
 
 from irt.calibration import CalibratedItem, DEFAULT_C_3PL, estimate_theta_eap, icc_3pl, load_item_bank
+from irt.cluster_priors import ClusterPriorsModel, load_cluster_priors
 from irt.theta import AnswerRecord
 
 # Shared cutoffs aligned with tanya_code/capstone-quiz-portal/backend/src/services/adaptiveService.ts
@@ -43,6 +44,7 @@ MIN_ITEMS_FOR_GAP = 8
 DRIFT_SD = 0.3  # allows real ability change between sessions
 
 DEFAULT_CHC_BANK_PATH = _IRT_ENGINE_DIR / "data" / "item_bank_chc_v1.json"
+DEFAULT_CLUSTER_PRIORS_PATH = _IRT_ENGINE_DIR / "data" / "cluster_priors.json"
 
 
 def classify_mastery(mastery_probability: float) -> str:
@@ -191,10 +193,12 @@ class AdaptiveServiceEvaluator:
         item_bank: AdaptiveItemBank,
         prior_sd: float = 1.0,
         cut_score: float = THETA_MASTERY_CUT_SCORE,
+        cluster_priors: Optional[ClusterPriorsModel] = None,
     ) -> None:
         self.item_bank = item_bank
         self.prior_sd = prior_sd
         self.cut_score = cut_score
+        self.cluster_priors = cluster_priors
         self.domain_cuts: Dict[str, float] = {
             chapter: compute_domain_cut(items, target=DOMAIN_TARGET_SCORE)
             for chapter, items in self.item_bank.items_by_chapter().items()
@@ -209,6 +213,7 @@ class AdaptiveServiceEvaluator:
         current_theta: float,
         answers: Sequence[AnswerInput],
         current_theta_se: float = 1.0,
+        profile_features: Optional[Sequence[float]] = None,
     ) -> AdaptiveEvaluationResponse:
         if not answers:
             return AdaptiveEvaluationResponse(
@@ -253,7 +258,11 @@ class AdaptiveServiceEvaluator:
                 n_uncalibrated=n_uncalibrated,
             )
 
-        prior_sd = math.sqrt(max(1e-3, min(float(current_theta_se), 1.0)) ** 2 + DRIFT_SD ** 2)
+        if current_theta_se >= 1.0 and self.cluster_priors is not None and profile_features is not None:
+            _, prior_mean, prior_sd = self.cluster_priors.predict_prior(profile_features)
+        else:
+            prior_mean = float(current_theta)
+            prior_sd = math.sqrt(max(1e-3, min(float(current_theta_se), 1.0)) ** 2 + DRIFT_SD ** 2)
 
         params_map = {
             ans.question_id: self.item_bank.get_tuple(ans.question_id)
@@ -267,7 +276,7 @@ class AdaptiveServiceEvaluator:
         eap_all, grid, post_all = estimate_theta_eap(
             all_records,
             params_map,
-            prior_mean=float(current_theta),
+            prior_mean=prior_mean,
             prior_sd=prior_sd,
         )
         overall_mastery = _p_above_cut(grid, post_all, self.overall_cut)
@@ -301,7 +310,7 @@ class AdaptiveServiceEvaluator:
             eap_rest, _, _ = estimate_theta_eap(
                 rest,
                 params_map,
-                prior_mean=float(current_theta),
+                prior_mean=prior_mean,
                 prior_sd=prior_sd,
             )
             p_arr = np.array(
@@ -372,7 +381,17 @@ class AdaptiveServiceEvaluator:
 
 def load_default_evaluator(
     extra_items: Optional[Mapping[str, Tuple[float, float, float]]] = None,
+    use_cluster_priors: bool = False,
 ) -> AdaptiveServiceEvaluator:
-    """Create an AdaptiveServiceEvaluator backed by `item_bank_chc_v1.json`."""
+    """Create an AdaptiveServiceEvaluator backed by `item_bank_chc_v1.json`.
+
+    Cluster priors remain disabled by default in production until measured
+    numeric profile features replace self-reported learning preferences.
+    """
     bank = AdaptiveItemBank.from_json(DEFAULT_CHC_BANK_PATH, extra_items=extra_items)
-    return AdaptiveServiceEvaluator(bank)
+    priors = (
+        load_cluster_priors(DEFAULT_CLUSTER_PRIORS_PATH)
+        if use_cluster_priors and DEFAULT_CLUSTER_PRIORS_PATH.exists()
+        else None
+    )
+    return AdaptiveServiceEvaluator(bank, cluster_priors=priors)
