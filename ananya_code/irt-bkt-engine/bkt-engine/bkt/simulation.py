@@ -58,6 +58,8 @@ def simulate_longitudinal_cohort(
     p_s_true: float = 0.10,
     c_guess: float = 0.25,
     rapid_guess_rate: float = 0.15,
+    rapid_rt_median_ms: float = 1300.0,
+    engaged_rt_median_ms: float = 5500.0,
     n_diag_items: int = 3,
     seed: int = 42,
 ) -> List[SimulatedStudentSequence]:
@@ -93,10 +95,10 @@ def simulate_longitudinal_cohort(
 
             # Overlapping log-normal response times (non-circular with 1500ms detector)
             if is_rg:
-                rt_ms = int(np.clip(np.exp(rng.normal(math.log(1300.0), 0.45)), 300, 10000))
+                rt_ms = int(np.clip(np.exp(rng.normal(math.log(rapid_rt_median_ms), 0.45)), 300, 10000))
                 is_corr = bool(rng.random() < c_guess)
             else:
-                rt_ms = int(np.clip(np.exp(rng.normal(math.log(5500.0), 0.65)), 400, 60000))
+                rt_ms = int(np.clip(np.exp(rng.normal(math.log(engaged_rt_median_ms), 0.65)), 400, 60000))
                 p_corr = (1.0 - p_s_true) if mastered == 1 else c_guess
                 is_corr = bool(rng.random() < p_corr)
 
