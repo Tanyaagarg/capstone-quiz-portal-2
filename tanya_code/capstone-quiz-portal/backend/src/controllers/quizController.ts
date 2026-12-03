@@ -423,6 +423,8 @@ export const getAttemptEvaluations = async (req: any, res: any) => {
     const prereqNames = topicPrereqs.map(p => p.prerequisite.name);
 
     const evaluations: Record<string, string> = {};
+    const optionText = (q: { optionA: string; optionB: string; optionC: string; optionD: string }, letter?: string | null) =>
+      ({ A: q.optionA, B: q.optionB, C: q.optionC, D: q.optionD } as Record<string, string>)[letter || ''];
     const questionsCount = attempt.responses.length || 1;
     const scorePercent = Math.round(((attempt.score || 0) / questionsCount) * 100);
     const masteryProb = scorePercent / 100;
@@ -433,6 +435,8 @@ export const getAttemptEvaluations = async (req: any, res: any) => {
         questionText: response.question.text,
         selectedAnswer: response.selectedAnswer || 'None',
         correctAnswer: response.question.correctAnswer,
+        selectedAnswerText: optionText(response.question, response.selectedAnswer),
+        correctAnswerText: optionText(response.question, response.question.correctAnswer),
         isCorrect: response.selectedAnswer === response.question.correctAnswer,
         currentTheta: attempt.user.theta,
         masteryProbability: masteryProb,

@@ -28,6 +28,8 @@ export interface DetailedEvaluationPayload {
   questionText: string;
   selectedAnswer: string;
   correctAnswer: string;
+  selectedAnswerText?: string;
+  correctAnswerText?: string;
   isCorrect: boolean;
   currentTheta: number;
   masteryProbability: number;
@@ -117,6 +119,19 @@ export class AdaptiveService {
     }
   }
 
+  // Plain feedback used when the ML tutor is unreachable; must match whether the answer was right.
+  static fallbackEvaluation(payload: DetailedEvaluationPayload): string {
+    const label = (letter: string, text?: string) => (text ? `${letter} (${text})` : letter);
+    const correct = label(payload.correctAnswer, payload.correctAnswerText);
+    if (payload.isCorrect) {
+      return `Correct! ${correct} is the right answer. Well done — keep it up!`;
+    }
+    if (!payload.selectedAnswer || payload.selectedAnswer === 'None') {
+      return `You didn't answer this one. The correct answer is ${correct}. Review this concept and try again.`;
+    }
+    return `You selected ${label(payload.selectedAnswer, payload.selectedAnswerText)}, but the correct answer is ${correct}. Review this concept and try again.`;
+  }
+
   static async getDetailedEvaluation(payload: DetailedEvaluationPayload): Promise<string> {
     try {
       const response = await axios.post(`${PYTHON_FASTAPI_URL}/api/v1/tutor/evaluate-answer`, {
@@ -134,7 +149,7 @@ export class AdaptiveService {
       return response.data.evaluation;
     } catch (err) {
       console.error('Python ML backend detailed evaluation failed:', err);
-      return `You selected ${payload.selectedAnswer}, but the correct answer is ${payload.correctAnswer}. Keep reviewing!`;
+      return AdaptiveService.fallbackEvaluation(payload);
     }
   }
 
