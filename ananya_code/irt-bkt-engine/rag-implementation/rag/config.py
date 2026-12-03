@@ -111,6 +111,12 @@ OLLAMA_HOST = os.environ.get("OLLAMA_HOST", "http://localhost:11434")
 OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "llama3.1:8b")
 OLLAMA_TEMPERATURE = float(os.environ.get("OLLAMA_TEMPERATURE", "0.3"))
 OLLAMA_NUM_CTX = int(os.environ.get("OLLAMA_NUM_CTX", "6144"))
-OLLAMA_TIMEOUT_S = int(os.environ.get("OLLAMA_TIMEOUT_S", "120"))
+# Just under the Node backend's 180 s request timeout.
+OLLAMA_TIMEOUT_S = int(os.environ.get("OLLAMA_TIMEOUT_S", "170"))
 # How many past chat messages to include in chat mode.
 CHAT_HISTORY_MESSAGES = 6
+
+# ── Persistent tutor state (shared response cache + approach history) ────────
+TUTOR_STATE_DB = os.environ.get("TUTOR_STATE_DB", os.path.join(_RAG_ROOT, "data", "tutor_state.db"))
+# Bump when prompts change in a way that should invalidate cached responses.
+PROMPT_VERSION = "2026-12-03.2"

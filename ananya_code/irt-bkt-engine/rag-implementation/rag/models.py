@@ -98,6 +98,9 @@ class TutoringContext:
     solution: str = ""                       # teacher's worked explanation (question bank)
     item_difficulty: Optional[float] = None  # IRT b of this question, if calibrated
     check_item: Optional[Any] = None         # question_bank.BankQuestion follow-up
+    approach: Optional[str] = None           # explanation route (tutor_store.APPROACHES)
+    failed_approaches: List[str] = field(default_factory=list)  # routes that didn't help this student before
+    cache_meta: Dict[str, Any] = field(default_factory=dict)    # question_id/topic/origin for cache rows
 
 
 @dataclass
@@ -110,6 +113,8 @@ class TutoringResponse:
     profile: Dict[str, str] = field(default_factory=dict)
     used_llm: bool = True
     check_item: Optional[Dict[str, Any]] = None   # {"question_id", "question_text", "options"} — no answer
+    approach: Optional[str] = None
+    cached: bool = False
 
 
 @dataclass

@@ -31,6 +31,17 @@ explanation is given to the model as the authoritative solution; otherwise the
 model solves the question privately in <working> tags (stripped before the
 student sees the reply). The "check yourself" question is a real calibrated
 item chosen at the student's level, appended by code — not LLM-invented.
+
+Explanation approach (wrong answers): analogy | worked_example |
+principle_first | contrast | prerequisite_rebuild. The first one comes from
+the ability band; after that it follows the student's own history on the
+topic (tutor_store): an approach that didn't stop the mistake is not reused,
+and one that was followed by an all-correct attempt is preferred.
+
+Caching: text depends on the situation, not the student's identity, so it is
+cached in a shared SQLite store (tutor_store) that pre-generation
+(scripts/pregenerate.py) can fill and a teacher can review or flag
+(scripts/tutor_cache.py). The per-student check item is appended after lookup.
 """
 
 import hashlib
@@ -56,11 +67,13 @@ from .config import (
     OLLAMA_TEMPERATURE,
     OLLAMA_TIMEOUT_S,
     PREREQ_GAP_THRESHOLD,
+    PROMPT_VERSION,
     THETA_HIGH,
     THETA_LOW,
     THETA_SE_UNRELIABLE,
     WORD_BUDGETS,
 )
+from . import tutor_store
 from .models import RetrievedChunk, TutoringContext, TutoringResponse
 
 
@@ -131,7 +144,7 @@ def _looks_like_id(s: str) -> bool:
 _ABILITY_STYLE = {
     "foundational": (
         "This student finds physics hard. Use short sentences and everyday words. "
-        "Define every technical term the first time you use it. Use ONE concrete analogy from "
+        "Define every technical term the first time you use it. Any analogy should come from "
         "everyday Indian life (water pipes, traffic, cricket, kitchen). Break reasoning into small "
         "numbered steps. Show at most one formula, and say in words what each symbol means. "
         "Be warm and encouraging, never condescending."
@@ -139,13 +152,20 @@ _ABILITY_STYLE = {
     "intermediate": (
         "This student has a working foundation. Use normal textbook terms. Give the key idea, then "
         "the reasoning in 2–4 numbered steps. Show the relevant formula with units and substitute "
-        "values where useful. One short analogy is fine if it genuinely helps."
+        "values where useful."
     ),
     "advanced": (
         "This student is strong. Be precise and concise; skip basic definitions they will already "
         "know. Reason with the formula and proportionality (e.g. what doubles, what halves) and "
-        "mention one subtle point or common trap from the textbook. No analogy needed."
+        "mention one subtle point or common trap from the textbook."
     ),
+}
+
+# Used when no explanation approach is set (hints, chat, correct answers).
+_DEFAULT_ANALOGY = {
+    "foundational": "Use ONE concrete everyday analogy.",
+    "intermediate": "One short analogy is fine if it genuinely helps.",
+    "advanced": "No analogy needed.",
 }
 
 _MASTERY_DEPTH = {
@@ -236,28 +256,62 @@ def _excerpt_quality_note(ctx: TutoringContext) -> str:
     return ""
 
 
+def difficulty_signal(ctx: TutoringContext) -> str:
+    """'hard' / 'easy' when the item is far from the student's theta (feedback only)."""
+    if ctx.item_difficulty is None or ctx.mode != "feedback":
+        return ""
+    if ctx.theta_se is not None and ctx.theta_se > THETA_SE_UNRELIABLE:
+        return ""
+    gap = ctx.item_difficulty - ctx.theta
+    if gap > DIFFICULTY_GAP:
+        return "hard"
+    if gap < -DIFFICULTY_GAP and ctx.is_correct is False:
+        return "easy"
+    return ""
+
+
+def _approach_lines(ctx: TutoringContext) -> List[str]:
+    if not ctx.approach or ctx.approach not in tutor_store.APPROACHES:
+        return []
+    lines = []
+    if ctx.failed_approaches:
+        tried = "; ".join(tutor_store.APPROACHES[a]["label"] for a in ctx.failed_approaches
+                          if a in tutor_store.APPROACHES)
+        lines.append(
+            f"- Earlier explanations of this topic using {tried} did NOT stop this student making "
+            "mistakes here. Do not reuse that way of explaining it; take the different route below."
+        )
+    verb = "has responded well to" if ctx.mode == "chat" else "should be explained through"
+    lines.append(f"- Approach: this student {verb} {tutor_store.APPROACHES[ctx.approach]['label']}. "
+                 + tutor_store.APPROACHES[ctx.approach]["directive"])
+    return lines
+
+
 def _profile_block(ctx: TutoringContext, p: StudentProfile) -> str:
+    style = _ABILITY_STYLE[p.ability]
+    if not ctx.approach:
+        style += " " + _DEFAULT_ANALOGY[p.ability]
     parts = [
         "HOW TO TEACH THIS STUDENT:",
-        f"- Style: {_ABILITY_STYLE[p.ability]}",
+        f"- Style: {style}",
         f"- Depth: {_MASTERY_DEPTH[p.mastery]}",
     ]
+    if ctx.mode == "chat":          # feedback carries the approach in its task step
+        parts += _approach_lines(ctx)
     if p.weak_prereqs:
-        parts.insert(3,
+        parts.append(
             f"- They are weak on prerequisite topic(s): {', '.join(p.weak_prereqs)}. "
             "Use the PREREQUISITE excerpts for this."
         )
-    if ctx.item_difficulty is not None and ctx.mode == "feedback" and not (
-            ctx.theta_se is not None and ctx.theta_se > THETA_SE_UNRELIABLE):
-        gap = ctx.item_difficulty - ctx.theta
-        if gap > DIFFICULTY_GAP:
-            parts.append("- This question is well above their current level. "
-                         + ("Praise them genuinely for getting a hard one." if ctx.is_correct
-                            else "Acknowledge it was a challenging question, so the mistake is understandable."))
-        elif gap < -DIFFICULTY_GAP and ctx.is_correct is False:
-            parts.append("- This question is well within their level, so the error is probably a slip or "
-                         "misread. Gently suggest re-reading the question carefully, and keep the "
-                         "explanation brief.")
+    signal = difficulty_signal(ctx)
+    if signal == "hard":
+        parts.append("- This question is well above their current level. "
+                     + ("Praise them genuinely for getting a hard one." if ctx.is_correct
+                        else "Acknowledge it was a challenging question, so the mistake is understandable."))
+    elif signal == "easy":
+        parts.append("- This question is well within their level, so the error is probably a slip or "
+                     "misread. Gently suggest re-reading the question carefully, and keep the "
+                     "explanation brief.")
     if p.unassessed_prereqs and not p.weak_prereqs:
         parts.append(
             f"- They may not be confident with the prerequisite '{p.unassessed_prereqs[0]}'; "
@@ -271,6 +325,22 @@ def _check_step(ctx: TutoringContext, p: StudentProfile) -> str:
         return ("Do NOT write a check question — a practice question will be added after your reply. "
                 "Finish with one short sentence inviting them to try the practice question below.")
     return f"end with {_CHECK_QUESTION[p.ability]}. Do not answer it."
+
+
+def _idea_step(ctx: TutoringContext, n: int) -> str:
+    """The teaching step — its shape is set by the explanation approach, so a
+    student who didn't get it last time sees a genuinely different explanation."""
+    ap = tutor_store.APPROACHES.get(ctx.approach or "")
+    if not ap:
+        return (f"{n}. **The idea** — explain the concept needed for this question, at the depth "
+                "described above, with citations.\n")
+    avoid = ""
+    if ctx.failed_approaches:
+        avoid = (" Last time this was explained using "
+                 + " and ".join(tutor_store.APPROACHES[a]["label"] for a in ctx.failed_approaches
+                                if a in tutor_store.APPROACHES)
+                 + ", and they still got it wrong — do not explain it that way again.")
+    return f"{n}. **{ap['title']}** — {ap['step']}{avoid}\n"
 
 
 def _feedback_task(ctx: TutoringContext, p: StudentProfile) -> str:
@@ -314,9 +384,11 @@ def _feedback_task(ctx: TutoringContext, p: StudentProfile) -> str:
         "TASK: The student answered INCORRECTLY. " + diag + "\n"
         "1. In one kind sentence, tell them their answer isn't right and what the correct answer is.\n"
         f"{refresher}"
-        f"{n}. **The idea** — explain the concept needed for this question, at the depth described above, with citations.\n"
-        f"{n + 1}. **Where it went wrong** — explain why '{chosen}' is wrong (the specific misunderstanding) "
-        f"and why '{correct}' is right, step by step"
+        + _idea_step(ctx, n)
+        + (f"{n + 1}. **Step by step** — show why '{correct}' is right"
+           if ctx.approach == "contrast" else
+           f"{n + 1}. **Where it went wrong** — explain why '{chosen}' is wrong (the specific misunderstanding) "
+           f"and why '{correct}' is right, step by step")
         + (", following the TEACHER'S SOLUTION's steps in the same order and adding no other claims about the result"
            if ctx.solution else "") + ".\n"
         f"{n + 2}. **Check yourself:** {_check_step(ctx, p)}\n"
@@ -543,23 +615,49 @@ def check_item_payload(item) -> Optional[Dict[str, object]]:
             "options": dict(item.options), "topic": item.topic, "difficulty": item.difficulty}
 
 
-# Small in-process cache: the same question + profile produces the same
-# feedback for every student in that band, so quiz reviews are fast.
-_CACHE: "OrderedDict[str, TutoringResponse]" = OrderedDict()
-_CACHE_MAX = 512
+# Two-level cache. Text depends on the student's *situation*, not identity, so
+# one generation serves every student in that situation:
+#   L1 — in-process LRU (fast path),
+#   L2 — tutor_store SQLite (persistent, shared across workers, pre-generatable).
+# The check item is chosen per student (from their exact theta) and appended
+# after the lookup, so it is not part of the key — only whether one exists is,
+# because that changes the prompt's last step.
+_CACHE: "OrderedDict[str, str]" = OrderedDict()
+_CACHE_MAX = 1024
 
 
-def _cache_key(ctx: TutoringContext, p: StudentProfile) -> Optional[str]:
+def cache_key(ctx: TutoringContext, p: StudentProfile) -> Optional[str]:
     if ctx.mode == "chat":
         return None
     blob = json.dumps([
+        PROMPT_VERSION, OLLAMA_MODEL,
         ctx.mode, ctx.question_text, ctx.student_answer, ctx.correct_answer, ctx.is_correct,
-        ctx.misconception_tag, ctx.hint_level, ctx.user_query, p.ability, p.mastery,
-        sorted(p.weak_prereqs), [rc.chunk.chunk_id for rc in ctx.retrieved_chunks],
-        ctx.solution, ctx.item_difficulty is not None and round(ctx.item_difficulty - ctx.theta),
-        getattr(ctx.check_item, "question_id", None),
+        ctx.misconception_tag, ctx.hint_level if ctx.mode == "hint" else 0, ctx.user_query,
+        p.ability, p.mastery, sorted(p.weak_prereqs), sorted(p.unassessed_prereqs),
+        [rc.chunk.chunk_id for rc in ctx.retrieved_chunks + ctx.prerequisite_chunks],
+        ctx.solution, difficulty_signal(ctx), ctx.check_item is not None,
+        ctx.approach, sorted(ctx.failed_approaches),
     ], sort_keys=True)
     return hashlib.sha1(blob.encode()).hexdigest()
+
+
+_cache_key = cache_key  # backwards-compatible name
+
+
+def _cache_lookup(key: str) -> Optional[str]:
+    if key in _CACHE:
+        _CACHE.move_to_end(key)
+        return _CACHE[key]
+    text = tutor_store.cache_get(key)
+    if text:
+        _remember(key, text)
+    return text
+
+
+def _remember(key: str, text: str) -> None:
+    _CACHE[key] = text
+    if len(_CACHE) > _CACHE_MAX:
+        _CACHE.popitem(last=False)
 
 
 def sources_for(ctx: TutoringContext) -> List[Dict[str, str]]:
@@ -580,35 +678,53 @@ def generate_tutoring_response(context: TutoringContext,
     """Generate a personalised, grounded tutoring response."""
     profile = profile or build_profile(context)
     chunk_ids = [rc.chunk.chunk_id for rc in context.retrieved_chunks + context.prerequisite_chunks]
-    key = _cache_key(context, profile)
-    if key and key in _CACHE:
-        _CACHE.move_to_end(key)
-        return _CACHE[key]
-
-    messages = build_messages(context, profile)
-    extra = 450 if needs_working(context) else 0
+    key = cache_key(context, profile)
+    text = _cache_lookup(key) if key else None
+    cached = text is not None
     used_llm = True
-    try:
-        text = _clean_output(_call_ollama(messages, profile.word_budget, extra))
-        if not text:
-            raise LLMUnavailable("reply was empty after removing working")
-        if context.mode == "hint" and _reveals_answer(text, context):
-            messages[-1]["content"] += (
-                "\n\nIMPORTANT: Your previous draft revealed the answer. Rewrite the hint so it does "
-                "NOT reveal or hint at which option is correct."
-            )
+
+    if not cached:
+        messages = build_messages(context, profile)
+        extra = 450 if needs_working(context) else 0
+        try:
             text = _clean_output(_call_ollama(messages, profile.word_budget, extra))
-            if not text or _reveals_answer(text, context):
-                raise LLMUnavailable("hint kept revealing the answer")
-    except LLMUnavailable as e:
-        print(f"WARNING: LLM unavailable, using fallback: {e}")
-        text = _fallback(context, profile)
-        used_llm = False
+            if not text:
+                raise LLMUnavailable("reply was empty after removing working")
+            if context.mode == "hint" and _reveals_answer(text, context):
+                messages[-1]["content"] += (
+                    "\n\nIMPORTANT: Your previous draft revealed the answer. Rewrite the hint so it does "
+                    "NOT reveal or hint at which option is correct."
+                )
+                text = _clean_output(_call_ollama(messages, profile.word_budget, extra))
+                if not text or _reveals_answer(text, context):
+                    raise LLMUnavailable("hint kept revealing the answer")
+        except LLMUnavailable as e:
+            print(f"WARNING: LLM unavailable, using fallback: {e}")
+            text = _fallback(context, profile)
+            used_llm = False
+
+        if key and used_llm:      # never cache the offline fallback
+            _remember(key, text)
+            meta = context.cache_meta
+            tutor_store.cache_put(key, text, {
+                "mode": context.mode,
+                "question_id": meta.get("question_id"),
+                "question_text": context.question_text[:500],
+                "student_answer": context.student_answer,
+                "is_correct": None if context.is_correct is None else int(context.is_correct),
+                "hint_level": context.hint_level if context.mode == "hint" else None,
+                "topic": meta.get("topic") or context.concept_name,
+                "ability": profile.ability,
+                "mastery": profile.mastery,
+                "approach": context.approach,
+                "model": OLLAMA_MODEL,
+                "origin": meta.get("origin", "live"),
+            })
 
     if context.check_item is not None:
         text = f"{text}\n\n{format_check_item(context.check_item)}"
 
-    resp = TutoringResponse(
+    return TutoringResponse(
         response_text=text,
         retrieved_chunk_ids=chunk_ids,
         turn_number=context.turn_number,
@@ -616,9 +732,6 @@ def generate_tutoring_response(context: TutoringContext,
         profile=profile.as_dict(),
         used_llm=used_llm,
         check_item=check_item_payload(context.check_item),
+        approach=context.approach,
+        cached=cached,
     )
-    if key and used_llm:
-        _CACHE[key] = resp
-        if len(_CACHE) > _CACHE_MAX:
-            _CACHE.popitem(last=False)
-    return resp

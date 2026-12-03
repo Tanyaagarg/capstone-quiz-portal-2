@@ -6,14 +6,18 @@ pipeline.py — One entry point for all tutoring requests.
     → prerequisite refresher passages
     → personalised prompt → LLM → response with citations
     → calibrated "check yourself" item targeted at the student's theta
+    → explanation approach chosen from this student's history on the topic
+      (an approach that didn't help is not repeated; one that helped is reused)
 
 Endpoints (FastAPI, CLI, orchestrator) should call `tutor()` rather than
 wiring retrieval and generation themselves.
 """
 
-from typing import Dict, List, Optional, Sequence
+import hashlib
+import time
+from typing import Any, Dict, List, Optional, Sequence
 
-from . import question_bank
+from . import question_bank, tutor_store
 from .config import (
     CHECK_ITEM_OFFSET,
     MAX_PREREQS_IN_PROMPT,
@@ -106,6 +110,15 @@ def tutor(
     history: Optional[Sequence[ChatMessage]] = None,
     turn_number: int = 1,
     include_check_item: bool = True,
+    # ── approach history (all optional) ─────────────────────────────────────
+    student_id: str = "",
+    attempt_id: str = "",
+    event_at: Optional[float] = None,        # epoch seconds the student answered
+    topic_id: str = "",                      # stable topic key (portal UUID) if available
+    topic_history: Optional[Sequence[Dict[str, Any]]] = None,  # [{attempt_id, at, correct, total}]
+    approach: Optional[str] = None,          # force an approach (pre-generation, experiments)
+    failed_approaches: Optional[Sequence[str]] = None,
+    cache_origin: str = "live",
 ) -> TutoringResponse:
     if mode not in ("feedback", "hint", "chat"):
         raise ValueError(f"unknown mode {mode!r}")
@@ -121,10 +134,15 @@ def tutor(
         if is_correct is None and student_answer:
             is_correct = student_answer.strip().upper() == bank_q.correct_answer
 
-    course_topic = (resolve_course_topic(topic_name)
-                    or (bank_q.topic if bank_q else None))
-    topic_name = topic_name or (bank_q.topic if bank_q else "") or concept_id or "Physics"
-    chapter_name = chapter_name or (bank_q.chapter if bank_q else "")
+    # A bank question's own topic is canonical: the portal may name the same
+    # topic differently, and a canonical topic keeps retrieval — and so the
+    # shared cache key — identical for every portal and for pre-generation.
+    if bank_q:
+        course_topic = bank_q.topic
+        topic_name, chapter_name = bank_q.topic, bank_q.chapter
+    else:
+        course_topic = resolve_course_topic(topic_name)
+        topic_name = topic_name or concept_id or "Physics"
     chapters = ([bank_q.chapter] if bank_q else []) or resolve_chapters(topic_name, chapter_name)
 
     query = _main_query(topic_name, question_text, user_query, options, correct_answer)
@@ -162,6 +180,11 @@ def tutor(
     )
 
     profile = build_profile(ctx)
+    ctx.cache_meta = {"question_id": bank_q.question_id if bank_q else (question_id or None),
+                      "topic": course_topic or topic_name, "origin": cache_origin}
+    record = _apply_approach(ctx, profile.ability, mode, is_correct, approach, failed_approaches,
+                    student_id, attempt_id, event_at, topic_id or tutor_store.topic_key(course_topic or topic_name),
+                    topic_history, bank_q.question_id if bank_q else question_id)
 
     # Refresher passages only for prerequisites the profile will actually use.
     wanted = profile.weak_prereqs or profile.unassessed_prereqs
@@ -179,7 +202,55 @@ def tutor(
                 exclude_text=question_text,
             )
 
-    return generate_tutoring_response(ctx, profile)
+    resp = generate_tutoring_response(ctx, profile)
+    # Only count an approach as "given" if the student actually received it
+    # (not the short offline fallback).
+    if record and resp.used_llm:
+        tutor_store.record_approach(*record)
+    return resp
+
+
+def _apply_approach(ctx: TutoringContext, ability: str, mode: str, is_correct: Optional[bool],
+                    forced: Optional[str], forced_failed: Optional[Sequence[str]],
+                    student_id: str, attempt_id: str, event_at: Optional[float], topic: str,
+                    topic_history: Optional[Sequence[Dict[str, Any]]], question_id: str) -> Optional[tuple]:
+    """
+    Decide how to explain (wrong answers), and keep the student's record up to date.
+
+    No student/attempt info → the first approach on the ability ladder, which is
+    exactly what pre-generation covers, so those requests hit the shared cache.
+    Returns the explanation-log entry to record once the reply is delivered.
+    """
+    if forced:
+        if forced not in tutor_store.APPROACHES:
+            raise ValueError(f"unknown approach {forced!r}")
+        ctx.approach, ctx.failed_approaches = forced, list(forced_failed or [])
+        return None
+
+    tracked = bool(student_id and topic)
+    if tracked and mode == "feedback" and is_correct is not None:
+        when = event_at if event_at is not None else time.time()
+        att = attempt_id or f"adhoc-{int(when)}"
+        for h in topic_history or []:
+            try:
+                tutor_store.record_answer(student_id, topic, str(h["attempt_id"]), "__summary__",
+                                          float(h["at"]), int(h["correct"]) >= int(h["total"]))
+            except (KeyError, TypeError, ValueError):
+                continue
+        qkey = question_id or hashlib.sha1(ctx.question_text.encode()).hexdigest()[:16]
+        tutor_store.record_answer(student_id, topic, att, qkey, when, bool(is_correct))
+        if is_correct is False:
+            plan = tutor_store.plan_approach(student_id, topic, att, when, ability)
+            if plan and plan.approach:
+                ctx.approach, ctx.failed_approaches = plan.approach, plan.failed[:3]
+                return (student_id, topic, att, when, plan.approach)
+    elif tracked and mode == "chat":
+        ctx.approach = tutor_store.preferred_approach(student_id, topic)
+        return None
+
+    if mode == "feedback" and is_correct is False:
+        ctx.approach = tutor_store.APPROACH_LADDER[ability][0]
+    return None
 
 
 def prerequisite_statuses(raw: Optional[Sequence]) -> List[PrerequisiteStatus]:

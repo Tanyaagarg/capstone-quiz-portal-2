@@ -317,6 +317,13 @@ class ChatTurnIn(BaseModel):
     content: str
 
 
+class TopicAttemptIn(BaseModel):
+    attempt_id: str
+    at: float                  # epoch seconds the attempt was submitted
+    correct: int
+    total: int
+
+
 class GroundedExplainRequest(BaseModel):
     """Hint (mid-quiz) or chat request for the RAG tutor."""
     user_id: str
@@ -355,6 +362,11 @@ class EvaluateAnswerRequest(BaseModel):
     misconception_tag: Optional[str] = None
     prerequisites: List[PrerequisiteIn] = []
     prerequisite_gaps: List[str] = []  # legacy: names only
+    # Approach history: which attempt this answer belongs to, when it was
+    # answered, and the student's past attempts on this topic.
+    attempt_id: str = ""
+    attempt_at: Optional[float] = None
+    topic_history: List[TopicAttemptIn] = []
 
 @app.post("/api/v1/adaptive/evaluate")
 def api_adaptive_evaluate(req: QuizEvaluationRequest):
@@ -393,12 +405,19 @@ def _topic_name(topic_id: str, topic_name: str) -> str:
     return ""
 
 
+def _stable_topic_id(topic_id: str) -> str:
+    """Portal topic UUIDs are stable keys for approach history; 'generic' is not."""
+    return topic_id if topic_id and topic_id != "generic" else ""
+
+
 def _response_payload(resp) -> Dict[str, Any]:
     return {
         "sources": resp.sources,
         "profile": resp.profile,
         "check_item": resp.check_item,
         "used_llm": resp.used_llm,
+        "approach": resp.approach,
+        "cached": resp.cached,
     }
 
 
@@ -426,6 +445,8 @@ def api_grounded_explain(req: GroundedExplainRequest):
             prerequisites=prerequisite_statuses([p.dict() for p in req.prerequisites]),
             prerequisite_gaps=req.prerequisite_gaps,
             history=[ChatMessage(h.role, h.content) for h in req.history],
+            student_id=req.user_id,
+            topic_id=_stable_topic_id(req.topic_id),
         )
         return {"hint": resp.response_text, **_response_payload(resp)}
     except Exception as e:
@@ -460,6 +481,11 @@ def api_evaluate_answer(req: EvaluateAnswerRequest):
             mastery_probability=req.mastery_probability,
             prerequisites=prerequisite_statuses([p.dict() for p in req.prerequisites]),
             prerequisite_gaps=req.prerequisite_gaps,
+            student_id=req.user_id,
+            attempt_id=req.attempt_id,
+            event_at=req.attempt_at,
+            topic_id=_stable_topic_id(req.topic_id),
+            topic_history=[h.dict() for h in req.topic_history],
         )
         return {"evaluation": resp.response_text, **_response_payload(resp)}
     except Exception as e:
