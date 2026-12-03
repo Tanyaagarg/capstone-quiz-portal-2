@@ -57,7 +57,158 @@ interface BktEngineResponse {
   steps: unknown[];
 }
 
+export interface PrimaryConceptRef {
+  conceptId: string;
+  conceptCode: string;
+}
+
+export interface ConceptAnswerGroup {
+  conceptId: string;
+  conceptCode: string;
+  answers: BktAnswer[];
+}
+
+export type BktPostFn = (url: string, body: unknown, config?: { timeout?: number }) => Promise<{ data: BktEngineResponse }>;
+
 const round = (x: number) => +x.toFixed(4);
+
+/**
+ * Group an attempt's answers by each question's primary concept, preserving
+ * answer order. Untagged questions are skipped; each answer is counted once.
+ */
+export function groupAnswersByPrimaryConcept(
+  answers: BktAnswer[],
+  primaryByQuestionId: Map<string, PrimaryConceptRef>
+): ConceptAnswerGroup[] {
+  const groups = new Map<string, ConceptAnswerGroup>();
+  for (const ans of answers) {
+    const ref = primaryByQuestionId.get(ans.questionId);
+    if (!ref) continue;
+    let group = groups.get(ref.conceptId);
+    if (!group) {
+      group = { conceptId: ref.conceptId, conceptCode: ref.conceptCode, answers: [] };
+      groups.set(ref.conceptId, group);
+    }
+    group.answers.push(ans);
+  }
+  return [...groups.values()];
+}
+
+function buildBktRequestBody(
+  input: BktUpdateInput,
+  topicOrConceptCode: string,
+  answers: BktAnswer[],
+  prior: { pKnown: number; attemptCount: number; correctCount: number } | null
+) {
+  return {
+    user_id: input.userId,
+    topic_id: topicOrConceptCode,
+    theta: input.thetaBefore,
+    theta_se: input.thetaSeBefore ?? null,
+    prior: prior
+      ? { p_known: prior.pKnown, attempt_count: prior.attemptCount, correct_count: prior.correctCount }
+      : null,
+    observations: answers.map(a => ({
+      question_id: a.questionId,
+      is_correct: a.isCorrect,
+      irt_a: typeof a.irtA === 'number' ? a.irtA : null,
+      irt_b: typeof a.irtB === 'number' ? a.irtB : null,
+      irt_c: typeof a.irtC === 'number' ? a.irtC : null,
+      time_spent: typeof a.timeSpent === 'number' && a.timeSpent > 0 ? a.timeSpent : null
+    }))
+  };
+}
+
+/**
+ * Update per-concept BKT mastery for every primary concept touched by an attempt.
+ * Safe to call on retries (at most one ConceptMasteryEvent per (attempt, concept)),
+ * and failures never throw so quiz submission is never blocked.
+ */
+export async function updateConceptBktMastery(
+  input: BktUpdateInput,
+  postFn: BktPostFn = (url, body, cfg) => axios.post<BktEngineResponse>(url, body, cfg)
+): Promise<number> {
+  if (input.answers.length === 0) return 0;
+
+  const questionIds = [...new Set(input.answers.map(a => a.questionId))];
+  const tags = await prisma.questionConcept.findMany({
+    where: { questionId: { in: questionIds }, isPrimary: true },
+    include: { concept: { select: { id: true, code: true } } }
+  });
+  if (tags.length === 0) return 0;
+
+  const primaryByQid = new Map<string, PrimaryConceptRef>(
+    tags.map(t => [t.questionId, { conceptId: t.concept.id, conceptCode: t.concept.code }])
+  );
+  const groups = groupAnswersByPrimaryConcept(input.answers, primaryByQid);
+
+  let updatedCount = 0;
+  for (const group of groups) {
+    const existing = await prisma.conceptMasteryEvent.findUnique({
+      where: { quizAttemptId_conceptId: { quizAttemptId: input.quizAttemptId, conceptId: group.conceptId } }
+    });
+    if (existing) continue;
+
+    const prior = await prisma.conceptMastery.findUnique({
+      where: { userId_conceptId: { userId: input.userId, conceptId: group.conceptId } }
+    });
+
+    let result: BktEngineResponse;
+    try {
+      const { data } = await postFn(
+        `${PYTHON_FASTAPI_URL}/api/v1/mastery/bkt-update`,
+        buildBktRequestBody(input, group.conceptCode, group.answers, prior),
+        { timeout: 30000 }
+      );
+      result = data;
+    } catch (err) {
+      console.warn(`Concept BKT update failed for ${group.conceptCode}; mastery unchanged:`, (err as Error).message);
+      continue;
+    }
+
+    const nCorrect = group.answers.filter(a => a.isCorrect).length;
+    try {
+      await prisma.$transaction([
+        prisma.conceptMastery.upsert({
+          where: { userId_conceptId: { userId: input.userId, conceptId: group.conceptId } },
+          create: {
+            userId: input.userId,
+            conceptId: group.conceptId,
+            pKnown: result.p_known,
+            attemptCount: result.attempt_count,
+            correctCount: result.correct_count,
+            status: result.status
+          },
+          update: {
+            pKnown: result.p_known,
+            attemptCount: result.attempt_count,
+            correctCount: result.correct_count,
+            status: result.status
+          }
+        }),
+        prisma.conceptMasteryEvent.create({
+          data: {
+            userId: input.userId,
+            conceptId: group.conceptId,
+            quizAttemptId: input.quizAttemptId,
+            pKnownBefore: result.p_known_before,
+            pKnownAfter: result.p_known,
+            itemsAnswered: group.answers.length,
+            correctAnswers: nCorrect,
+            seededFromIrt: result.seeded_from_irt,
+            stepsJson: JSON.stringify(result.steps ?? [])
+          }
+        })
+      ]);
+      updatedCount++;
+    } catch (err) {
+      if (!(err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002')) {
+        console.warn(`Concept BKT mastery could not be saved for ${group.conceptCode}:`, (err as Error).message);
+      }
+    }
+  }
+  return updatedCount;
+}
 
 export async function updateBktMastery(input: BktUpdateInput): Promise<BktSummary | null> {
   if (input.answers.length === 0) return null;
@@ -137,6 +288,12 @@ export async function updateBktMastery(input: BktUpdateInput): Promise<BktSummar
       console.warn('BKT mastery could not be saved; mastery unchanged:', (err as Error).message);
     }
     return null;
+  }
+
+  try {
+    await updateConceptBktMastery(input);
+  } catch (err) {
+    console.warn('Concept BKT update failed; topic mastery preserved:', (err as Error).message);
   }
 
   return {
