@@ -41,6 +41,10 @@ export interface EvaluationResult {
   masteryProbability: number;
   masteryStatus: string;
   prerequisiteGaps: string[];
+  possibleGaps?: string[];
+  untestableDomains?: string[];
+  domainZScores?: Record<string, number>;
+  gapSummary?: string;
   topicMasteries?: Record<string, number>;
 }
 
@@ -80,6 +84,10 @@ export class AdaptiveService {
         masteryProbability: masteryProb,
         masteryStatus,
         prerequisiteGaps: response.data.prerequisite_gaps || [],
+        possibleGaps: response.data.possible_gaps || [],
+        untestableDomains: response.data.untestable_domains || [],
+        domainZScores: response.data.domain_z_scores || {},
+        gapSummary: response.data.gap_summary || '',
         topicMasteries: response.data.topic_masteries || {}
       };
     } catch (err) {
@@ -126,6 +134,10 @@ export class AdaptiveService {
         masteryProbability: masteryProb,
         masteryStatus,
         prerequisiteGaps: response.data.prerequisite_gaps || [],
+        possibleGaps: response.data.possible_gaps || [],
+        untestableDomains: response.data.untestable_domains || [],
+        domainZScores: response.data.domain_z_scores || {},
+        gapSummary: response.data.gap_summary || '',
         topicMasteries: response.data.topic_masteries || {}
       };
     } catch (err) {

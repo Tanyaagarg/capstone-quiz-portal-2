@@ -22,18 +22,24 @@ import numpy as np
 
 logger = logging.getLogger(__name__)
 
+from scipy.optimize import brentq
+from scipy.stats import norm
+
 _IRT_BKT_ROOT = Path(__file__).resolve().parent.parent
 _IRT_ENGINE_DIR = _IRT_BKT_ROOT / "irt-engine"
 if str(_IRT_ENGINE_DIR) not in sys.path:
     sys.path.insert(0, str(_IRT_ENGINE_DIR))
 
-from irt.calibration import CalibratedItem, DEFAULT_C_3PL, estimate_theta_eap, load_item_bank
+from irt.calibration import CalibratedItem, DEFAULT_C_3PL, estimate_theta_eap, icc_3pl, load_item_bank
 from irt.theta import AnswerRecord
 
 # Shared cutoffs aligned with tanya_code/capstone-quiz-portal/backend/src/services/adaptiveService.ts
 MASTERY_CUTOFF = 0.85
 PROGRESSING_CUTOFF = 0.50
 THETA_MASTERY_CUT_SCORE = 0.0
+DOMAIN_TARGET_SCORE = 0.70
+GAP_Z_THRESHOLD = -1.645  # one-sided alpha = 0.05
+MIN_ITEMS_FOR_GAP = 8
 DRIFT_SD = 0.3  # allows real ability change between sessions
 
 DEFAULT_CHC_BANK_PATH = _IRT_ENGINE_DIR / "data" / "item_bank_chc_v1.json"
@@ -66,6 +72,10 @@ class AdaptiveEvaluationResponse:
     mastery_status: str
     topic_masteries: Dict[str, float]
     prerequisite_gaps: List[str]
+    possible_gaps: List[str]
+    untestable_domains: List[str]
+    domain_z_scores: Dict[str, float]
+    gap_summary: str = ""
     n_uncalibrated: int = 0
 
     def to_dict(self) -> Dict[str, object]:
@@ -77,6 +87,10 @@ class AdaptiveEvaluationResponse:
             "mastery_status": self.mastery_status,
             "topic_masteries": self.topic_masteries,
             "prerequisite_gaps": self.prerequisite_gaps,
+            "possible_gaps": self.possible_gaps,
+            "untestable_domains": self.untestable_domains,
+            "domain_z_scores": self.domain_z_scores,
+            "gap_summary": self.gap_summary,
             "n_uncalibrated": self.n_uncalibrated,
         }
 
@@ -122,11 +136,46 @@ class AdaptiveItemBank:
         item = self._items.get(question_id)
         return item.chapter if item is not None and item.chapter else fallback
 
+    def items_by_chapter(self) -> Dict[str, List[CalibratedItem]]:
+        grouped: Dict[str, List[CalibratedItem]] = defaultdict(list)
+        for item in self._items.values():
+            if item.chapter:
+                grouped[item.chapter].append(item)
+        return dict(grouped)
+
     def __len__(self) -> int:
         return len(self._items)
 
     def __contains__(self, question_id: str) -> bool:
         return question_id in self._items
+
+
+def poisson_binomial_cdf(k: int, p: Sequence[float] | np.ndarray) -> float:
+    """Exact P(X <= k) for X = sum_j Bernoulli(p_j)."""
+    dist = np.zeros(len(p) + 1, dtype=np.float64)
+    dist[0] = 1.0
+    for pj in p:
+        dist[1:] = dist[1:] * (1.0 - pj) + dist[:-1] * pj
+        dist[0] *= (1.0 - pj)
+    return float(dist[: k + 1].sum())
+
+
+def compute_domain_cut(
+    items: Sequence[CalibratedItem],
+    target: float = DOMAIN_TARGET_SCORE,
+) -> float:
+    """Find theta where expected score on `items` equals `target` (e.g. 70%)."""
+    if not items:
+        return THETA_MASTERY_CUT_SCORE
+
+    def f(t: float) -> float:
+        return float(np.mean([icc_3pl(t, i.a, i.b, i.c) for i in items])) - target
+
+    if f(-4.0) >= 0.0:
+        return -4.0
+    if f(4.0) <= 0.0:
+        return 4.0
+    return float(brentq(f, -4.0, 4.0))
 
 
 def _p_above_cut(grid: np.ndarray, post: np.ndarray, cut_score: float) -> float:
@@ -146,6 +195,13 @@ class AdaptiveServiceEvaluator:
         self.item_bank = item_bank
         self.prior_sd = prior_sd
         self.cut_score = cut_score
+        self.domain_cuts: Dict[str, float] = {
+            chapter: compute_domain_cut(items, target=DOMAIN_TARGET_SCORE)
+            for chapter, items in self.item_bank.items_by_chapter().items()
+        }
+        self.overall_cut: float = compute_domain_cut(
+            list(self.item_bank._items.values()), target=DOMAIN_TARGET_SCORE
+        )
 
     def evaluate(
         self,
@@ -163,12 +219,16 @@ class AdaptiveServiceEvaluator:
                 mastery_status=classify_mastery(0.5),
                 topic_masteries={},
                 prerequisite_gaps=[],
+                possible_gaps=[],
+                untestable_domains=[],
+                domain_z_scores={},
                 n_uncalibrated=0,
             )
 
-        n_uncalibrated = sum(
-            1 for ans in answers if ans.question_id not in self.item_bank
-        )
+        calibrated_answers = [
+            ans for ans in answers if ans.question_id in self.item_bank
+        ]
+        n_uncalibrated = len(answers) - len(calibrated_answers)
         if n_uncalibrated > 0:
             logger.warning(
                 "Received %d/%d uncalibrated question_id(s) for user_id=%s",
@@ -177,7 +237,7 @@ class AdaptiveServiceEvaluator:
                 user_id,
             )
 
-        if n_uncalibrated == len(answers):
+        if not calibrated_answers:
             return AdaptiveEvaluationResponse(
                 user_id=user_id,
                 new_theta=round(float(current_theta), 4),
@@ -186,6 +246,10 @@ class AdaptiveServiceEvaluator:
                 mastery_status=classify_mastery(0.5),
                 topic_masteries={},
                 prerequisite_gaps=[],
+                possible_gaps=[],
+                untestable_domains=[],
+                domain_z_scores={},
+                gap_summary="No calibrated questions in submission; ability unchanged.",
                 n_uncalibrated=n_uncalibrated,
             )
 
@@ -193,9 +257,12 @@ class AdaptiveServiceEvaluator:
 
         params_map = {
             ans.question_id: self.item_bank.get_tuple(ans.question_id)
-            for ans in answers
+            for ans in calibrated_answers
         }
-        all_records = [AnswerRecord(ans.question_id, ans.is_correct) for ans in answers]
+        all_records = [
+            AnswerRecord(ans.question_id, ans.is_correct)
+            for ans in calibrated_answers
+        ]
 
         eap_all, grid, post_all = estimate_theta_eap(
             all_records,
@@ -203,27 +270,89 @@ class AdaptiveServiceEvaluator:
             prior_mean=float(current_theta),
             prior_sd=prior_sd,
         )
-        overall_mastery = _p_above_cut(grid, post_all, self.cut_score)
+        overall_mastery = _p_above_cut(grid, post_all, self.overall_cut)
 
-        # Group by calibrated chapter when available, falling back to Node's topic_id
+        # B1: Criterion-referenced mastery P(theta >= cut_k | all calibrated responses)
         by_topic: Dict[str, List[AnswerRecord]] = defaultdict(list)
-        for ans in answers:
+        for ans in calibrated_answers:
             topic_key = self.item_bank.topic_for(ans.question_id, ans.topic_id)
             by_topic[topic_key].append(AnswerRecord(ans.question_id, ans.is_correct))
 
         topic_masteries: Dict[str, float] = {}
-        for topic_id, recs in by_topic.items():
-            _, t_grid, t_post = estimate_theta_eap(
-                recs,
+        for topic_id in by_topic:
+            cut_k = self.domain_cuts.get(topic_id, self.cut_score)
+            topic_masteries[topic_id] = round(_p_above_cut(grid, post_all, cut_k), 4)
+
+        # B2: Leave-one-domain-out gap detection (domains with >= MIN_ITEMS_FOR_GAP items)
+        domain_z_scores: Dict[str, float] = {}
+        domain_p_values: Dict[str, float] = {}
+        untestable_domains: List[str] = []
+        for topic_id, recs_k in by_topic.items():
+            if len(recs_k) < MIN_ITEMS_FOR_GAP:
+                untestable_domains.append(topic_id)
+                continue
+            rest = [
+                r
+                for r in all_records
+                if self.item_bank.topic_for(r.question_id, "") != topic_id
+            ]
+            if not rest:
+                continue
+            eap_rest, _, _ = estimate_theta_eap(
+                rest,
                 params_map,
                 prior_mean=float(current_theta),
                 prior_sd=prior_sd,
             )
-            topic_masteries[topic_id] = round(_p_above_cut(t_grid, t_post, self.cut_score), 4)
+            p_arr = np.array(
+                [icc_3pl(eap_rest.theta, *params_map[r.question_id]) for r in recs_k],
+                dtype=np.float64,
+            )
+            p_deriv_sum = float(
+                sum(
+                    params_map[r.question_id][0]
+                    * (p_j - params_map[r.question_id][2])
+                    * (1.0 - p_j)
+                    / (1.0 - params_map[r.question_id][2])
+                    for r, p_j in zip(recs_k, p_arr)
+                )
+            )
+            obs = int(sum(1 for r in recs_k if r.is_correct))
+            var = float(np.sum(p_arr * (1.0 - p_arr))) + (eap_rest.standard_error ** 2) * (
+                p_deriv_sum ** 2
+            )
+            z = (float(obs) - float(np.sum(p_arr))) / math.sqrt(max(var, 1e-12))
+            domain_z_scores[topic_id] = round(z, 4)
+            domain_p_values[topic_id] = float(norm.cdf(z))
 
-        prereq_gaps = [
-            tid for tid, m_prob in topic_masteries.items() if m_prob < PROGRESSING_CUTOFF
-        ]
+        untestable_domains.sort()
+
+        # Holm step-down across testable domains -> two-tier gaps (confirmed vs possible)
+        pv = sorted((p_val, k) for k, p_val in domain_p_values.items())
+        m = len(pv)
+        confirmed: List[str] = []
+        for i, (p_val, k) in enumerate(pv):
+            if p_val <= 0.05 / (m - i):
+                confirmed.append(k)
+            else:
+                break
+        possible = [k for p_val, k in pv if p_val < 0.05 and k not in confirmed]
+
+        parts: List[str] = []
+        if confirmed:
+            parts.append(f"Confirmed gap(s) detected in: {', '.join(confirmed)}.")
+        if possible:
+            parts.append(f"You may want to review: {', '.join(possible)}.")
+        if not confirmed and not possible:
+            parts.append(
+                "No statistical evidence of a domain-specific gap "
+                "(3PL guessing floor limits power at lower ability)."
+            )
+        if untestable_domains:
+            parts.append(
+                f"Not enough items (<{MIN_ITEMS_FOR_GAP}) to assess: {', '.join(untestable_domains)}."
+            )
+        gap_summary = " ".join(parts)
 
         return AdaptiveEvaluationResponse(
             user_id=user_id,
@@ -232,7 +361,11 @@ class AdaptiveServiceEvaluator:
             mastery_probability=round(overall_mastery, 4),
             mastery_status=classify_mastery(overall_mastery),
             topic_masteries=topic_masteries,
-            prerequisite_gaps=prereq_gaps,
+            prerequisite_gaps=confirmed,
+            possible_gaps=possible,
+            untestable_domains=untestable_domains,
+            domain_z_scores=domain_z_scores,
+            gap_summary=gap_summary,
             n_uncalibrated=n_uncalibrated,
         )
 

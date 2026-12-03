@@ -416,16 +416,52 @@ export const getAttemptEvaluations = async (req: any, res: any) => {
       return res.status(403).json({ error: 'Access denied.' });
     }
 
-    const topicPrereqs = await prisma.topicPrerequisite.findMany({
-      where: { topicId: attempt.quiz.topicId },
-      include: { prerequisite: true }
-    });
-    const prereqNames = topicPrereqs.map(p => p.prerequisite.name);
-
     const evaluations: Record<string, string> = {};
-    const questionsCount = attempt.responses.length || 1;
-    const scorePercent = Math.round(((attempt.score || 0) / questionsCount) * 100);
-    const masteryProb = scorePercent / 100;
+    let storedEval: {
+      masteryProbability?: number;
+      prerequisiteGaps?: string[];
+      possibleGaps?: string[];
+    } = {};
+
+    if (attempt.evaluationJson) {
+      try {
+        storedEval = JSON.parse(attempt.evaluationJson);
+      } catch {
+        storedEval = {};
+      }
+    }
+
+    if (typeof storedEval.masteryProbability !== 'number') {
+      try {
+        const freshEval = await AdaptiveService.evaluateQuiz({
+          userId: attempt.userId,
+          answers: attempt.responses.map(r => ({
+            questionId: r.questionId,
+            topicId: attempt.quiz.topicId,
+            isCorrect: r.selectedAnswer === r.question.correctAnswer,
+            timeSpent: r.timeSpent,
+            answerChanges: r.answerChanges
+          }))
+        });
+        storedEval = {
+          masteryProbability: freshEval.masteryProbability,
+          prerequisiteGaps: freshEval.prerequisiteGaps,
+          possibleGaps: freshEval.possibleGaps
+        };
+      } catch {
+        const questionsCount = attempt.responses.length || 1;
+        storedEval = {
+          masteryProbability: (attempt.score || 0) / questionsCount,
+          prerequisiteGaps: []
+        };
+      }
+    }
+
+    const masteryProb = storedEval.masteryProbability ?? 0.5;
+    const tutorGaps = [
+      ...(storedEval.prerequisiteGaps || []),
+      ...(storedEval.possibleGaps || [])
+    ];
 
     for (const response of attempt.responses) {
       const evalText = await AdaptiveService.getDetailedEvaluation({
@@ -437,7 +473,7 @@ export const getAttemptEvaluations = async (req: any, res: any) => {
         currentTheta: attempt.user.theta,
         masteryProbability: masteryProb,
         topicId: attempt.quiz.topicId,
-        prerequisiteGaps: prereqNames
+        prerequisiteGaps: tutorGaps
       });
       evaluations[response.questionId] = evalText;
     }

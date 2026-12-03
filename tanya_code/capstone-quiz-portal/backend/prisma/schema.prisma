@@ -119,9 +119,10 @@ model QuizAttempt {
   startedAt   DateTime           @default(now())
   submittedAt DateTime?
   timeSpent   Int?               // Time spent in seconds
-  score       Float?
-  status      String             @default("IN_PROGRESS") // "IN_PROGRESS" | "COMPLETED"
-  responses   QuestionResponse[]
+  score          Float?
+  status         String             @default("IN_PROGRESS") // "IN_PROGRESS" | "COMPLETED"
+  evaluationJson String?            // Stored AdaptiveUpdate JSON from Python ML
+  responses      QuestionResponse[]
   createdAt   DateTime           @default(now())
   updatedAt   DateTime           @updatedAt
 }

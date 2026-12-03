@@ -103,6 +103,10 @@ export const submitQuizAttempt = async (attemptId: string, clientAnswers?: any):
   let thetaAfter = 0.0;
   let masteryProbability = 0.5;
   let prerequisiteGaps: string[] = [];
+  let possibleGaps: string[] = [];
+  let untestableDomains: string[] = [];
+  let domainZScores: Record<string, number> = {};
+  let gapSummary = '';
 
   try {
     const userBefore = await prisma.user.findUnique({ where: { id: attempt.userId }, select: { theta: true, thetaSe: true } });
@@ -127,6 +131,10 @@ export const submitQuizAttempt = async (attemptId: string, clientAnswers?: any):
     thetaAfter = evalResult.newTheta;
     masteryProbability = evalResult.masteryProbability;
     prerequisiteGaps = evalResult.prerequisiteGaps;
+    possibleGaps = evalResult.possibleGaps || [];
+    untestableDomains = evalResult.untestableDomains || [];
+    domainZScores = evalResult.domainZScores || {};
+    gapSummary = evalResult.gapSummary || '';
 
     // Persist updated theta and thetaSe to user record
     await prisma.user.update({
@@ -138,17 +146,28 @@ export const submitQuizAttempt = async (attemptId: string, clientAnswers?: any):
     thetaAfter = thetaBefore;
   }
 
+  const adaptiveUpdate = {
+    thetaBefore: parseFloat(thetaBefore.toFixed(3)),
+    thetaAfter: parseFloat(thetaAfter.toFixed(3)),
+    thetaDelta: parseFloat((thetaAfter - thetaBefore).toFixed(3)),
+    masteryProbability: parseFloat(masteryProbability.toFixed(3)),
+    prerequisiteGaps,
+    possibleGaps,
+    untestableDomains,
+    domainZScores,
+    gapSummary
+  };
+
+  await prisma.quizAttempt.update({
+    where: { id: attemptId },
+    data: { evaluationJson: JSON.stringify(adaptiveUpdate) }
+  });
+
   // 7. Clean up Redis cache
   await deleteQuizProgress(attemptId);
 
   return {
     ...updatedAttempt,
-    adaptiveUpdate: {
-      thetaBefore: parseFloat(thetaBefore.toFixed(3)),
-      thetaAfter: parseFloat(thetaAfter.toFixed(3)),
-      thetaDelta: parseFloat((thetaAfter - thetaBefore).toFixed(3)),
-      masteryProbability: parseFloat(masteryProbability.toFixed(3)),
-      prerequisiteGaps
-    }
+    adaptiveUpdate
   };
 };
