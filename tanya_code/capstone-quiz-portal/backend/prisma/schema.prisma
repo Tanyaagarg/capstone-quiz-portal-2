@@ -28,8 +28,10 @@ model User {
   iqScore         Float            @default(100.0)
   attempts        QuizAttempt[]
   aiMessages      AiChatMessage[]
-  topicMastery    TopicMastery[]
-  masteryEvents   TopicMasteryEvent[]
+  topicMastery         TopicMastery[]
+  masteryEvents        TopicMasteryEvent[]
+  conceptMastery       ConceptMastery[]
+  conceptMasteryEvents ConceptMasteryEvent[]
   createdAt       DateTime         @default(now())
   updatedAt       DateTime         @updatedAt
 }
@@ -119,6 +121,7 @@ model Question {
   explanation    String?
   bankQuestionId String?
   responses      QuestionResponse[]
+  concepts       QuestionConcept[]
   createdAt     DateTime           @default(now())
   updatedAt     DateTime           @updatedAt
 }
@@ -137,8 +140,9 @@ model QuizAttempt {
   evaluationJson String?            // Stored AdaptiveUpdate JSON from Python ML
   adaptive       Boolean            @default(false) // taken as a CAT (fixed at start)
   thetaTrace     String?            // CAT: JSON [{questionId, correct, theta, thetaSe}] after each answer
-  responses      QuestionResponse[]
-  masteryEvents  TopicMasteryEvent[]
+  responses            QuestionResponse[]
+  masteryEvents        TopicMasteryEvent[]
+  conceptMasteryEvents ConceptMasteryEvent[]
   createdAt   DateTime           @default(now())
   updatedAt   DateTime           @updatedAt
 }
@@ -224,8 +228,60 @@ model Concept {
   misconception   String?
   prerequisites   ConceptPrerequisite[] @relation("ConceptPrerequisites")
   requiredBy      ConceptPrerequisite[] @relation("ConceptRequiredBy")
+  questions       QuestionConcept[]
+  mastery         ConceptMastery[]
+  masteryEvents   ConceptMasteryEvent[]
   createdAt       DateTime              @default(now())
   updatedAt       DateTime              @updatedAt
+}
+
+model QuestionConcept {
+  id         String   @id @default(uuid())
+  questionId String
+  question   Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  conceptId  String
+  concept    Concept  @relation(fields: [conceptId], references: [id], onDelete: Cascade)
+  isPrimary  Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  @@unique([questionId, conceptId])
+  @@index([conceptId])
+}
+
+model ConceptMastery {
+  id           String   @id @default(uuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  conceptId    String
+  concept      Concept  @relation(fields: [conceptId], references: [id], onDelete: Cascade)
+  pKnown       Float
+  attemptCount Int      @default(0)
+  correctCount Int      @default(0)
+  status       String   // "MASTERED" | "PROGRESSING" | "NEEDS_REVISION"
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([userId, conceptId])
+}
+
+model ConceptMasteryEvent {
+  id             String      @id @default(uuid())
+  userId         String
+  user           User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  conceptId      String
+  concept        Concept     @relation(fields: [conceptId], references: [id], onDelete: Cascade)
+  quizAttemptId  String
+  quizAttempt    QuizAttempt @relation(fields: [quizAttemptId], references: [id], onDelete: Cascade)
+  pKnownBefore   Float
+  pKnownAfter    Float
+  itemsAnswered  Int
+  correctAnswers Int
+  seededFromIrt  Boolean     @default(false)
+  stepsJson      String?
+  createdAt      DateTime    @default(now())
+
+  @@unique([quizAttemptId, conceptId])
+  @@index([userId, conceptId, createdAt])
 }
 
 model ConceptPrerequisite {
