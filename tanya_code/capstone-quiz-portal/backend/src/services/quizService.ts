@@ -119,7 +119,16 @@ export const submitQuizAttempt = async (attemptId: string, clientAnswers?: any):
       const isCorrect = selectedAnswer === question.correctAnswer;
       const timeSpentQ = typeof answerData.timeSpent === 'number' ? answerData.timeSpent : 0;
       const answerChangesQ = typeof answerData.answerChanges === 'number' ? answerData.answerChanges : 0;
-      return { questionId: question.id, topicId, isCorrect, timeSpent: timeSpentQ, answerChanges: answerChangesQ };
+      return {
+        questionId: question.id,
+        topicId,
+        isCorrect,
+        timeSpent: timeSpentQ,
+        answerChanges: answerChangesQ,
+        irtA: question.irtA,
+        irtB: question.irtB,
+        irtC: question.irtC
+      };
     });
 
     // Use batch evaluate for a single, coherent theta update

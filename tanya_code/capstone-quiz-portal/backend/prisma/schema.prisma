@@ -103,9 +103,14 @@ model Question {
   optionC       String
   optionD       String
   correctAnswer String             // "A" | "B" | "C" | "D"
-  imageUrl      String?
-  difficulty    String             // "EASY" | "MEDIUM" | "HARD"
-  responses     QuestionResponse[]
+  imageUrl       String?
+  difficulty     String             // "EASY" | "MEDIUM" | "HARD"
+  irtA           Float?
+  irtB           Float?
+  irtC           Float?
+  explanation    String?
+  bankQuestionId String?
+  responses      QuestionResponse[]
   createdAt     DateTime           @default(now())
   updatedAt     DateTime           @updatedAt
 }

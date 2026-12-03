@@ -449,7 +449,10 @@ export const getAttemptEvaluations = async (req: any, res: any) => {
             topicId: attempt.quiz.topicId,
             isCorrect: r.selectedAnswer === r.question.correctAnswer,
             timeSpent: r.timeSpent,
-            answerChanges: r.answerChanges
+            answerChanges: r.answerChanges,
+            irtA: r.question.irtA,
+            irtB: r.question.irtB,
+            irtC: r.question.irtC
           }))
         });
         storedEval = {

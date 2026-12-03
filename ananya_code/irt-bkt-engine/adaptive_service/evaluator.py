@@ -63,6 +63,9 @@ class AnswerInput:
     is_correct: bool
     time_spent: float = 0.0
     answer_changes: int = 0
+    irt_a: Optional[float] = None
+    irt_b: Optional[float] = None
+    irt_c: Optional[float] = None
 
 
 @dataclass(frozen=True)
@@ -230,8 +233,11 @@ class AdaptiveServiceEvaluator:
                 n_uncalibrated=0,
             )
 
+        def _has_inline_irt(ans: AnswerInput) -> bool:
+            return ans.irt_a is not None and ans.irt_b is not None
+
         calibrated_answers = [
-            ans for ans in answers if ans.question_id in self.item_bank
+            ans for ans in answers if _has_inline_irt(ans) or ans.question_id in self.item_bank
         ]
         n_uncalibrated = len(answers) - len(calibrated_answers)
         if n_uncalibrated > 0:
@@ -265,7 +271,17 @@ class AdaptiveServiceEvaluator:
             prior_sd = math.sqrt(max(1e-3, min(float(current_theta_se), 1.0)) ** 2 + DRIFT_SD ** 2)
 
         params_map = {
-            ans.question_id: self.item_bank.get_tuple(ans.question_id)
+            ans.question_id: (
+                float(ans.irt_a),
+                float(ans.irt_b),
+                float(ans.irt_c) if ans.irt_c is not None else DEFAULT_C_3PL,
+            )
+            if _has_inline_irt(ans)
+            else self.item_bank.get_tuple(ans.question_id)
+            for ans in calibrated_answers
+        }
+        ans_topic_map = {
+            ans.question_id: self.item_bank.topic_for(ans.question_id, ans.topic_id)
             for ans in calibrated_answers
         }
         all_records = [
@@ -303,7 +319,7 @@ class AdaptiveServiceEvaluator:
             rest = [
                 r
                 for r in all_records
-                if self.item_bank.topic_for(r.question_id, "") != topic_id
+                if ans_topic_map[r.question_id] != topic_id
             ]
             if not rest:
                 continue

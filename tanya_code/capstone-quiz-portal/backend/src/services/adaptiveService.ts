@@ -11,6 +11,9 @@ export interface EvaluationPayload {
   isCorrect: boolean;
   timeSpent: number;
   answerChanges: number;
+  irtA?: number | null;
+  irtB?: number | null;
+  irtC?: number | null;
 }
 
 export interface QuizEvaluationPayload {
@@ -21,6 +24,9 @@ export interface QuizEvaluationPayload {
     isCorrect: boolean;
     timeSpent: number;
     answerChanges: number;
+    irtA?: number | null;
+    irtB?: number | null;
+    irtC?: number | null;
   }[];
 }
 
@@ -107,7 +113,10 @@ export class AdaptiveService {
             topic_id: payload.topicId,
             is_correct: payload.isCorrect,
             time_spent: payload.timeSpent,
-            answer_changes: payload.answerChanges
+            answer_changes: payload.answerChanges,
+            ...(typeof payload.irtA === 'number' ? { irt_a: payload.irtA } : {}),
+            ...(typeof payload.irtB === 'number' ? { irt_b: payload.irtB } : {}),
+            ...(typeof payload.irtC === 'number' ? { irt_c: payload.irtC } : {})
           }
         ]
       }, { timeout: 120000 });
@@ -152,7 +161,10 @@ export class AdaptiveService {
         topic_id: ans.topicId,
         is_correct: ans.isCorrect,
         time_spent: ans.timeSpent,
-        answer_changes: ans.answerChanges
+        answer_changes: ans.answerChanges,
+        ...(typeof ans.irtA === 'number' ? { irt_a: ans.irtA } : {}),
+        ...(typeof ans.irtB === 'number' ? { irt_b: ans.irtB } : {}),
+        ...(typeof ans.irtC === 'number' ? { irt_c: ans.irtC } : {})
       }));
 
       const response = await axios.post(`${PYTHON_FASTAPI_URL}/api/v1/adaptive/evaluate`, {

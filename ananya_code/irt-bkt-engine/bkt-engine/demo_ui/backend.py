@@ -300,6 +300,9 @@ class AdaptiveAnswerSubmit(BaseModel):
     time_spent: int = 0
     answer_changes: int = 0
     selected_option: str = ""
+    irt_a: Optional[float] = None
+    irt_b: Optional[float] = None
+    irt_c: Optional[float] = None
 
 class QuizEvaluationRequest(BaseModel):
     user_id: str
@@ -382,6 +385,9 @@ def api_adaptive_evaluate(req: QuizEvaluationRequest):
             is_correct=ans.is_correct,
             time_spent=ans.time_spent,
             answer_changes=ans.answer_changes,
+            irt_a=ans.irt_a,
+            irt_b=ans.irt_b,
+            irt_c=ans.irt_c,
         )
         for ans in req.answers
     ]
