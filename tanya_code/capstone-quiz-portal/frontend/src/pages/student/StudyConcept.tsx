@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
+import ReactMarkdown from 'react-markdown';
 import client from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 
@@ -11,7 +12,7 @@ interface TopicDetail {
   chapter: { name: string };
   quizzes: { id: string; title: string; difficulty: string; duration: number; _count: { questions: number } }[];
 }
-interface ChatMsg { id: string; message: string; sender: 'USER' | 'AI'; sources?: { title: string; excerpt: string; page?: string }[]; }
+interface ChatMsg { id: string; message: string; sender: 'USER' | 'AI'; sources?: { ref?: string; title: string; excerpt: string; page?: string }[]; }
 
 // ── Helpers ───────────────────────────────────
 function masteryColor(pct: number): string {
@@ -428,15 +429,15 @@ export const StudyConcept: React.FC = () => {
                       </div>
                     )}
                     <div className={isAi ? 'chat-bubble-ai' : 'chat-bubble-user'}
-                      style={{ whiteSpace: 'pre-line', lineHeight: 1.65 }}>
-                      {msg.message}
+                      style={{ whiteSpace: isAi ? 'normal' : 'pre-line', lineHeight: 1.65 }}>
+                      {isAi ? <ReactMarkdown>{msg.message}</ReactMarkdown> : msg.message}
                     </div>
                     {/* Citation chips */}
                     {isAi && msg.sources && msg.sources.length > 0 && (
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px', marginTop: '5px' }}>
                         {msg.sources.map((src, i) => (
                           <span key={i} className="citation-chip" title={src.excerpt}>
-                            📌 {src.title.split(' - ')[1] || src.title}
+                            📌 {src.ref ? `${src.ref} ` : ''}{src.title.split(' — ').slice(-1)[0]}
                             {src.page ? `, ${src.page}` : ''}
                           </span>
                         ))}

@@ -5,6 +5,13 @@ import { saveQuizProgress, getQuizProgress } from '../config/redis';
 import { submitQuizAttempt } from '../services/quizService';
 import { AuthRequest } from '../middleware/auth';
 import path from 'path';
+import {
+  getTopicContext,
+  getStudentTopicMastery,
+  getPrerequisiteStatuses,
+  topicIdsToNames,
+  optionsOf
+} from '../services/tutorContextService';
 
 // Teacher: Create a Quiz
 export const createQuiz = async (req: AuthRequest, res: Response) => {
@@ -416,11 +423,11 @@ export const getAttemptEvaluations = async (req: any, res: any) => {
       return res.status(403).json({ error: 'Access denied.' });
     }
 
-    const evaluations: Record<string, string> = {};
     let storedEval: {
       masteryProbability?: number;
       prerequisiteGaps?: string[];
       possibleGaps?: string[];
+      topicMasteries?: Record<string, number>;
     } = {};
 
     if (attempt.evaluationJson) {
@@ -446,7 +453,8 @@ export const getAttemptEvaluations = async (req: any, res: any) => {
         storedEval = {
           masteryProbability: freshEval.masteryProbability,
           prerequisiteGaps: freshEval.prerequisiteGaps,
-          possibleGaps: freshEval.possibleGaps
+          possibleGaps: freshEval.possibleGaps,
+          topicMasteries: freshEval.topicMasteries
         };
       } catch {
         const questionsCount = attempt.responses.length || 1;
@@ -457,28 +465,76 @@ export const getAttemptEvaluations = async (req: any, res: any) => {
       }
     }
 
-    const masteryProb = storedEval.masteryProbability ?? 0.5;
-    const tutorGaps = [
-      ...(storedEval.prerequisiteGaps || []),
-      ...(storedEval.possibleGaps || [])
-    ];
-
-    for (const response of attempt.responses) {
-      const evalText = await AdaptiveService.getDetailedEvaluation({
-        userId: attempt.userId,
-        questionText: response.question.text,
-        selectedAnswer: response.selectedAnswer || 'None',
-        correctAnswer: response.question.correctAnswer,
-        isCorrect: response.selectedAnswer === response.question.correctAnswer,
-        currentTheta: attempt.user.theta,
-        masteryProbability: masteryProb,
-        topicId: attempt.quiz.topicId,
-        prerequisiteGaps: tutorGaps
-      });
-      evaluations[response.questionId] = evalText;
+    // Cached tutor feedback from an earlier visit (LLM calls are slow).
+    const cached = (storedEval as any).tutorFeedback as
+      | { evaluations: Record<string, string>; sources: Record<string, any[]>; checkItems: Record<string, any> }
+      | undefined;
+    if (cached?.evaluations && Object.keys(cached.evaluations).length === attempt.responses.length) {
+      return res.json(cached);
     }
 
-    return res.json({ evaluations });
+    const topicId = attempt.quiz.topicId;
+    const topicCtx = await getTopicContext(topicId);
+    const masteryByTopic = await getStudentTopicMastery(attempt.userId);
+
+    // Concept mastery for THIS topic: IRT per-topic mastery if the evaluator
+    // produced one, else the overall IRT mastery for the attempt.
+    const topicMasteries = storedEval.topicMasteries || {};
+    const overallMastery = storedEval.masteryProbability ?? 0.5;
+    const conceptMastery = typeof topicMasteries[topicId] === 'number' ? topicMasteries[topicId] : overallMastery;
+
+    // Knowledge-graph prerequisites with the student's own mastery of each,
+    // plus IRT-detected domain gaps (topic IDs → names).
+    const prerequisites = await getPrerequisiteStatuses(attempt.userId, topicId, masteryByTopic);
+    const irtGapNames = await topicIdsToNames([
+      ...(storedEval.prerequisiteGaps || []),
+      ...(storedEval.possibleGaps || [])
+    ].filter(id => id !== topicId));
+
+    const evaluations: Record<string, string> = {};
+    const sources: Record<string, any[]> = {};
+    const checkItems: Record<string, any> = {};
+
+    const evaluateOne = async (response: typeof attempt.responses[number]) => {
+      const q = response.question;
+      const result = await AdaptiveService.getDetailedEvaluation({
+        userId: attempt.userId,
+        questionText: q.text,
+        options: optionsOf(q),
+        selectedAnswer: response.selectedAnswer || 'None',
+        correctAnswer: q.correctAnswer,
+        isCorrect: response.selectedAnswer === q.correctAnswer,
+        currentTheta: attempt.user.theta,
+        thetaSe: attempt.user.thetaSe,
+        masteryProbability: conceptMastery,
+        topicId,
+        topicName: topicCtx.topicName,
+        chapterName: topicCtx.chapterName,
+        prerequisites,
+        prerequisiteGaps: irtGapNames
+      });
+      evaluations[q.id] = result.text;
+      sources[q.id] = result.sources;
+      if (result.checkItem) checkItems[q.id] = result.checkItem;
+    };
+
+    // Wrong answers first (they matter most), two at a time — Ollama queues
+    // requests, so higher concurrency only adds timeouts.
+    const ordered = [...attempt.responses].sort((x, y) =>
+      Number(x.selectedAnswer === x.question.correctAnswer) - Number(y.selectedAnswer === y.question.correctAnswer)
+    );
+    const CONCURRENCY = 2;
+    for (let i = 0; i < ordered.length; i += CONCURRENCY) {
+      await Promise.all(ordered.slice(i, i + CONCURRENCY).map(evaluateOne));
+    }
+
+    const payload = { evaluations, sources, checkItems };
+    await prisma.quizAttempt.update({
+      where: { id: attempt.id },
+      data: { evaluationJson: JSON.stringify({ ...storedEval, tutorFeedback: payload }) }
+    }).catch(err => console.warn('Could not cache tutor feedback:', err));
+
+    return res.json(payload);
   } catch (error) {
     console.error('Failed to get attempt evaluations:', error);
     return res.status(500).json({ error: 'Failed to retrieve evaluations.' });

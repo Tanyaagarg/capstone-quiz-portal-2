@@ -1,5 +1,6 @@
 import axios from 'axios';
 import prisma from '../config/db';
+import type { PrerequisiteStatus, ChatTurn } from './tutorContextService';
 
 const PYTHON_FASTAPI_URL = process.env.PYTHON_FASTAPI_URL || process.env.ML_ENGINE_URL || 'http://127.0.0.1:8080';
 
@@ -33,6 +34,37 @@ export interface DetailedEvaluationPayload {
   masteryProbability: number;
   topicId?: string;
   prerequisiteGaps?: string[];
+  // Added for personalised, grounded feedback
+  topicName?: string;
+  chapterName?: string;
+  options?: Record<string, string>;
+  thetaSe?: number;
+  prerequisites?: PrerequisiteStatus[];
+}
+
+export interface TutorAnswer {
+  text: string;
+  sources: any[];
+  checkItem?: any;
+  usedLlm?: boolean;
+}
+
+export interface GroundedExplanationPayload {
+  userId: string;
+  mode: 'chat' | 'hint';
+  topicId?: string;
+  topicName?: string;
+  chapterName?: string;
+  questionText?: string;
+  options?: Record<string, string>;
+  correctAnswer?: string;   // private: keeps hints accurate, never shown
+  userQuery?: string;
+  hintLevel?: number;
+  currentTheta: number;
+  thetaSe?: number;
+  masteryProbability: number;
+  prerequisites?: PrerequisiteStatus[];
+  history?: ChatTurn[];
 }
 
 export interface EvaluationResult {
@@ -146,7 +178,7 @@ export class AdaptiveService {
     }
   }
 
-  static async getDetailedEvaluation(payload: DetailedEvaluationPayload): Promise<string> {
+  static async getDetailedEvaluation(payload: DetailedEvaluationPayload): Promise<TutorAnswer> {
     try {
       const response = await axios.post(`${PYTHON_FASTAPI_URL}/api/v1/tutor/evaluate-answer`, {
         user_id: payload.userId,
@@ -155,35 +187,65 @@ export class AdaptiveService {
         correct_answer: payload.correctAnswer,
         is_correct: payload.isCorrect,
         current_theta: payload.currentTheta,
+        theta_se: payload.thetaSe,
         mastery_probability: payload.masteryProbability,
-        topic_id: payload.topicId || "generic",
+        topic_id: payload.topicId || 'generic',
+        topic_name: payload.topicName || '',
+        chapter_name: payload.chapterName || '',
+        options: payload.options || {},
+        prerequisites: payload.prerequisites || [],
         prerequisite_gaps: payload.prerequisiteGaps || []
-      }, { timeout: 120000 });
+      }, { timeout: 180000 });
 
-      return response.data.evaluation;
+      return {
+        text: response.data.evaluation,
+        sources: response.data.sources || [],
+        checkItem: response.data.check_item || null,
+        usedLlm: response.data.used_llm
+      };
     } catch (err) {
       console.error('Python ML backend detailed evaluation failed:', err);
-      return `You selected ${payload.selectedAnswer}, but the correct answer is ${payload.correctAnswer}. Keep reviewing!`;
+      const opt = payload.options?.[payload.correctAnswer];
+      const label = opt ? `${payload.correctAnswer}) ${opt}` : payload.correctAnswer;
+      return {
+        text: payload.isCorrect
+          ? `Correct — **${label}**.`
+          : `The correct answer is **${label}**. Review this topic and try a similar question.`,
+        sources: []
+      };
     }
   }
 
-  static async getGroundedExplanation(payload: any): Promise<any> {
+  static async getGroundedExplanation(payload: GroundedExplanationPayload): Promise<TutorAnswer> {
     try {
       const response = await axios.post(`${PYTHON_FASTAPI_URL}/api/v1/tutor/grounded-explain`, {
         user_id: payload.userId,
-        topic_id: payload.topicId,
-        question_text: payload.questionText,
-        user_query: payload.userQuery
-      }, { timeout: 120000 });
+        mode: payload.mode,
+        topic_id: payload.topicId || '',
+        topic_name: payload.topicName || '',
+        chapter_name: payload.chapterName || '',
+        question_text: payload.questionText || '',
+        options: payload.options || {},
+        correct_answer: payload.correctAnswer || '',
+        user_query: payload.userQuery || '',
+        hint_level: payload.hintLevel || 1,
+        current_theta: payload.currentTheta,
+        theta_se: payload.thetaSe,
+        mastery_probability: payload.masteryProbability,
+        prerequisites: payload.prerequisites || [],
+        history: payload.history || []
+      }, { timeout: 180000 });
 
       return {
-        hint: response.data.hint || 'Here is a hint based on your query.',
-        sources: response.data.sources || []
+        text: response.data.hint || 'Here is a hint based on your query.',
+        sources: response.data.sources || [],
+        checkItem: response.data.check_item || null,
+        usedLlm: response.data.used_llm
       };
     } catch (err) {
       console.error('Python ML backend hint generation failed:', err);
       return {
-        hint: 'I am unable to connect to the knowledge base right now. Please try again later.',
+        text: 'I am unable to connect to the knowledge base right now. Please try again later.',
         sources: []
       };
     }

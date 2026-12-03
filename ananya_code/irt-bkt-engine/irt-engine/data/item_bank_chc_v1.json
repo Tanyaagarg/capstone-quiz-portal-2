@@ -5,7 +5,7 @@
   "c_fixed": 0.25,
   "skip_policy": "wrong",
   "n_students": 150,
-  "n_items": 50,
+  "n_items": 98,
   "n_iter": 26,
   "converged": true,
   "marginal_log_likelihood": -4566.095128,
@@ -564,6 +564,486 @@
       "b_se": 0.204829,
       "chapter": "Logical Reasoning",
       "order_index": 50
+    },
+    {
+      "question_id": "q_001",
+      "a": 1.44,
+      "b": -0.83,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Electricity",
+      "order_index": 1
+    },
+    {
+      "question_id": "q_002",
+      "a": 1.46,
+      "b": 0.33,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Electricity",
+      "order_index": 2
+    },
+    {
+      "question_id": "q_003",
+      "a": 1.49,
+      "b": 1.62,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Electricity",
+      "order_index": 3
+    },
+    {
+      "question_id": "q_004",
+      "a": 1.73,
+      "b": -0.82,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Electricity",
+      "order_index": 4
+    },
+    {
+      "question_id": "q_005",
+      "a": 1.26,
+      "b": -0.05,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Electricity",
+      "order_index": 5
+    },
+    {
+      "question_id": "q_006",
+      "a": 1.24,
+      "b": 0.97,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Electricity",
+      "order_index": 6
+    },
+    {
+      "question_id": "q_007",
+      "a": 1.53,
+      "b": -1.79,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Electricity",
+      "order_index": 7
+    },
+    {
+      "question_id": "q_008",
+      "a": 1.0,
+      "b": -0.12,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Electricity",
+      "order_index": 8
+    },
+    {
+      "question_id": "q_009",
+      "a": 1.62,
+      "b": 1.8,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Electricity",
+      "order_index": 9
+    },
+    {
+      "question_id": "q_010",
+      "a": 1.79,
+      "b": -1.03,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Electricity",
+      "order_index": 10
+    },
+    {
+      "question_id": "q_011",
+      "a": 0.88,
+      "b": 0.41,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Electricity",
+      "order_index": 11
+    },
+    {
+      "question_id": "q_012",
+      "a": 1.06,
+      "b": 1.35,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Electricity",
+      "order_index": 12
+    },
+    {
+      "question_id": "q_013",
+      "a": 0.97,
+      "b": -1.83,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Magnetic Effects",
+      "order_index": 13
+    },
+    {
+      "question_id": "q_014",
+      "a": 1.7,
+      "b": -0.07,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Magnetic Effects",
+      "order_index": 14
+    },
+    {
+      "question_id": "q_015",
+      "a": 1.23,
+      "b": 2.0,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Magnetic Effects",
+      "order_index": 15
+    },
+    {
+      "question_id": "q_016",
+      "a": 0.91,
+      "b": -1.94,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Magnetic Effects",
+      "order_index": 16
+    },
+    {
+      "question_id": "q_017",
+      "a": 1.55,
+      "b": 0.29,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Magnetic Effects",
+      "order_index": 17
+    },
+    {
+      "question_id": "q_018",
+      "a": 1.26,
+      "b": 1.47,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Magnetic Effects",
+      "order_index": 18
+    },
+    {
+      "question_id": "q_019",
+      "a": 1.97,
+      "b": -0.97,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Magnetic Effects",
+      "order_index": 19
+    },
+    {
+      "question_id": "q_020",
+      "a": 1.62,
+      "b": 0.04,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Magnetic Effects",
+      "order_index": 20
+    },
+    {
+      "question_id": "q_021",
+      "a": 0.93,
+      "b": 1.27,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Magnetic Effects",
+      "order_index": 21
+    },
+    {
+      "question_id": "q_022",
+      "a": 1.94,
+      "b": -0.95,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Magnetic Effects",
+      "order_index": 22
+    },
+    {
+      "question_id": "q_023",
+      "a": 1.41,
+      "b": -0.39,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Magnetic Effects",
+      "order_index": 23
+    },
+    {
+      "question_id": "q_024",
+      "a": 1.81,
+      "b": 1.36,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Magnetic Effects",
+      "order_index": 24
+    },
+    {
+      "question_id": "q_025",
+      "a": 1.25,
+      "b": -1.81,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Light & Optics",
+      "order_index": 25
+    },
+    {
+      "question_id": "q_026",
+      "a": 1.52,
+      "b": -0.01,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Light & Optics",
+      "order_index": 26
+    },
+    {
+      "question_id": "q_027",
+      "a": 1.85,
+      "b": 1.78,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Light & Optics",
+      "order_index": 27
+    },
+    {
+      "question_id": "q_028",
+      "a": 0.87,
+      "b": -0.95,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Light & Optics",
+      "order_index": 28
+    },
+    {
+      "question_id": "q_029",
+      "a": 1.68,
+      "b": 0.32,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Light & Optics",
+      "order_index": 29
+    },
+    {
+      "question_id": "q_030",
+      "a": 0.95,
+      "b": 1.32,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Light & Optics",
+      "order_index": 30
+    },
+    {
+      "question_id": "q_031",
+      "a": 1.12,
+      "b": -0.95,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Light & Optics",
+      "order_index": 31
+    },
+    {
+      "question_id": "q_032",
+      "a": 1.91,
+      "b": 0.26,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Light & Optics",
+      "order_index": 32
+    },
+    {
+      "question_id": "q_033",
+      "a": 1.66,
+      "b": 1.22,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Light & Optics",
+      "order_index": 33
+    },
+    {
+      "question_id": "q_034",
+      "a": 1.33,
+      "b": -1.38,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Light & Optics",
+      "order_index": 34
+    },
+    {
+      "question_id": "q_035",
+      "a": 1.07,
+      "b": -0.16,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Light & Optics",
+      "order_index": 35
+    },
+    {
+      "question_id": "q_036",
+      "a": 1.51,
+      "b": 0.71,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Light & Optics",
+      "order_index": 36
+    },
+    {
+      "question_id": "q_037",
+      "a": 1.07,
+      "b": -0.91,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Fluid Intelligence (Gf)",
+      "order_index": 37
+    },
+    {
+      "question_id": "q_038",
+      "a": 1.42,
+      "b": -0.22,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Fluid Intelligence (Gf)",
+      "order_index": 38
+    },
+    {
+      "question_id": "q_039",
+      "a": 1.45,
+      "b": 1.64,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Fluid Intelligence (Gf)",
+      "order_index": 39
+    },
+    {
+      "question_id": "q_040",
+      "a": 1.09,
+      "b": -1.43,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Fluid Intelligence (Gf)",
+      "order_index": 40
+    },
+    {
+      "question_id": "q_041",
+      "a": 0.91,
+      "b": 0.16,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Fluid Intelligence (Gf)",
+      "order_index": 41
+    },
+    {
+      "question_id": "q_042",
+      "a": 1.29,
+      "b": 1.82,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Fluid Intelligence (Gf)",
+      "order_index": 42
+    },
+    {
+      "question_id": "q_043",
+      "a": 0.87,
+      "b": -1.13,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Fluid Intelligence (Gf)",
+      "order_index": 43
+    },
+    {
+      "question_id": "q_044",
+      "a": 1.03,
+      "b": 0.04,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Fluid Intelligence (Gf)",
+      "order_index": 44
+    },
+    {
+      "question_id": "q_045",
+      "a": 1.02,
+      "b": 1.3,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Fluid Intelligence (Gf)",
+      "order_index": 45
+    },
+    {
+      "question_id": "q_046",
+      "a": 1.77,
+      "b": -0.97,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Fluid Intelligence (Gf)",
+      "order_index": 46
+    },
+    {
+      "question_id": "q_047",
+      "a": 1.58,
+      "b": 0.04,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Fluid Intelligence (Gf)",
+      "order_index": 47
+    },
+    {
+      "question_id": "q_048",
+      "a": 1.91,
+      "b": 1.8,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Fluid Intelligence (Gf)",
+      "order_index": 48
     }
   ]
 }
