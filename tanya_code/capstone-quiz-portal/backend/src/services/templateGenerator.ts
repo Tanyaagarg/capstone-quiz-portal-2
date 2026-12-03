@@ -1,9 +1,9 @@
 import xlsx from 'xlsx';
 import path from 'path';
+import { uploadsDir } from '../config/paths';
 import fs from 'fs';
 
 export const generateExcelTemplate = () => {
-  const uploadsDir = path.join(process.cwd(), 'uploads');
   const rootDestPath = path.join(process.cwd(), '../sample_template.xlsx');
   const uploadDestPath = path.join(uploadsDir, 'sample_template.xlsx');
 
@@ -98,7 +98,11 @@ export const generateExcelTemplate = () => {
   fs.writeFileSync(uploadDestPath, buffer);
   
   // Also write to the root directory
-  fs.writeFileSync(rootDestPath, buffer);
+  try {
+    fs.writeFileSync(rootDestPath, buffer);
+  } catch {
+    // Read-only filesystem (e.g. serverless): the uploads copy is enough
+  }
 
   console.log('[Template] Excel template generated successfully at uploads/ and project root.');
 };

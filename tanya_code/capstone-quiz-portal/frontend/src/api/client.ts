@@ -7,8 +7,10 @@ import axios from 'axios';
  *   (https://my-api.onrender.com) or a bare host (my-api.onrender.com).
  */
 const rawApi = (import.meta.env.VITE_API_URL as string | undefined)?.trim().replace(/\/+$/, '');
+// No VITE_API_URL: dev talks to the local backend; a production build assumes the API
+// is served from the same site (as on Vercel, where /api/* goes to the backend function).
 export const SERVER_ORIGIN = !rawApi
-  ? 'http://localhost:5000'
+  ? (import.meta.env.DEV ? 'http://localhost:5000' : window.location.origin)
   : /^https?:\/\//.test(rawApi)
     ? rawApi.replace(/\/api$/, '')
     : `https://${rawApi.replace(/\/api$/, '')}`;

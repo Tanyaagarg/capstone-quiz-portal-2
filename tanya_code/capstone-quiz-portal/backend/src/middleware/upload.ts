@@ -2,7 +2,8 @@ import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
 
-const uploadDir = path.join(__dirname, '../../uploads');
+import { uploadsDir } from '../config/paths';
+const uploadDir = uploadsDir;
 
 // Ensure upload directory exists
 if (!fs.existsSync(uploadDir)) {
