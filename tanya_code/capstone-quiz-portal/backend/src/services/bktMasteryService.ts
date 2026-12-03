@@ -70,6 +70,81 @@ export interface ConceptAnswerGroup {
 
 export type BktPostFn = (url: string, body: unknown, config?: { timeout?: number }) => Promise<{ data: BktEngineResponse }>;
 
+export interface ConceptMasteryStore {
+  findPrimaryTags: (questionIds: string[]) => Promise<Array<{ questionId: string; concept: { id: string; code: string } }>>;
+  findEvent: (quizAttemptId: string, conceptId: string) => Promise<{ id: string } | null>;
+  findPrior: (userId: string, conceptId: string) => Promise<{ pKnown: number; attemptCount: number; correctCount: number } | null>;
+  saveUpdate: (params: {
+    userId: string;
+    conceptId: string;
+    quizAttemptId: string;
+    pKnownBefore: number;
+    pKnownAfter: number;
+    attemptCount: number;
+    correctCount: number;
+    status: string;
+    itemsAnswered: number;
+    correctAnswers: number;
+    seededFromIrt: boolean;
+    stepsJson: string;
+  }) => Promise<void>;
+}
+
+const defaultConceptStore: ConceptMasteryStore = {
+  async findPrimaryTags(questionIds) {
+    return prisma.questionConcept.findMany({
+      where: { questionId: { in: questionIds }, isPrimary: true },
+      include: { concept: { select: { id: true, code: true } } }
+    });
+  },
+  async findEvent(quizAttemptId, conceptId) {
+    return prisma.conceptMasteryEvent.findUnique({
+      where: { quizAttemptId_conceptId: { quizAttemptId, conceptId } },
+      select: { id: true }
+    });
+  },
+  async findPrior(userId, conceptId) {
+    return prisma.conceptMastery.findUnique({
+      where: { userId_conceptId: { userId, conceptId } },
+      select: { pKnown: true, attemptCount: true, correctCount: true }
+    });
+  },
+  async saveUpdate(p) {
+    await prisma.$transaction([
+      prisma.conceptMastery.upsert({
+        where: { userId_conceptId: { userId: p.userId, conceptId: p.conceptId } },
+        create: {
+          userId: p.userId,
+          conceptId: p.conceptId,
+          pKnown: p.pKnownAfter,
+          attemptCount: p.attemptCount,
+          correctCount: p.correctCount,
+          status: p.status
+        },
+        update: {
+          pKnown: p.pKnownAfter,
+          attemptCount: p.attemptCount,
+          correctCount: p.correctCount,
+          status: p.status
+        }
+      }),
+      prisma.conceptMasteryEvent.create({
+        data: {
+          userId: p.userId,
+          conceptId: p.conceptId,
+          quizAttemptId: p.quizAttemptId,
+          pKnownBefore: p.pKnownBefore,
+          pKnownAfter: p.pKnownAfter,
+          itemsAnswered: p.itemsAnswered,
+          correctAnswers: p.correctAnswers,
+          seededFromIrt: p.seededFromIrt,
+          stepsJson: p.stepsJson
+        }
+      })
+    ]);
+  }
+};
+
 const round = (x: number) => +x.toFixed(4);
 
 /**
@@ -126,15 +201,13 @@ function buildBktRequestBody(
  */
 export async function updateConceptBktMastery(
   input: BktUpdateInput,
-  postFn: BktPostFn = (url, body, cfg) => axios.post<BktEngineResponse>(url, body, cfg)
+  postFn: BktPostFn = (url, body, cfg) => axios.post<BktEngineResponse>(url, body, cfg),
+  store: ConceptMasteryStore = defaultConceptStore
 ): Promise<number> {
   if (input.answers.length === 0) return 0;
 
   const questionIds = [...new Set(input.answers.map(a => a.questionId))];
-  const tags = await prisma.questionConcept.findMany({
-    where: { questionId: { in: questionIds }, isPrimary: true },
-    include: { concept: { select: { id: true, code: true } } }
-  });
+  const tags = await store.findPrimaryTags(questionIds);
   if (tags.length === 0) return 0;
 
   const primaryByQid = new Map<string, PrimaryConceptRef>(
@@ -144,14 +217,10 @@ export async function updateConceptBktMastery(
 
   let updatedCount = 0;
   for (const group of groups) {
-    const existing = await prisma.conceptMasteryEvent.findUnique({
-      where: { quizAttemptId_conceptId: { quizAttemptId: input.quizAttemptId, conceptId: group.conceptId } }
-    });
+    const existing = await store.findEvent(input.quizAttemptId, group.conceptId);
     if (existing) continue;
 
-    const prior = await prisma.conceptMastery.findUnique({
-      where: { userId_conceptId: { userId: input.userId, conceptId: group.conceptId } }
-    });
+    const prior = await store.findPrior(input.userId, group.conceptId);
 
     let result: BktEngineResponse;
     try {
@@ -168,38 +237,20 @@ export async function updateConceptBktMastery(
 
     const nCorrect = group.answers.filter(a => a.isCorrect).length;
     try {
-      await prisma.$transaction([
-        prisma.conceptMastery.upsert({
-          where: { userId_conceptId: { userId: input.userId, conceptId: group.conceptId } },
-          create: {
-            userId: input.userId,
-            conceptId: group.conceptId,
-            pKnown: result.p_known,
-            attemptCount: result.attempt_count,
-            correctCount: result.correct_count,
-            status: result.status
-          },
-          update: {
-            pKnown: result.p_known,
-            attemptCount: result.attempt_count,
-            correctCount: result.correct_count,
-            status: result.status
-          }
-        }),
-        prisma.conceptMasteryEvent.create({
-          data: {
-            userId: input.userId,
-            conceptId: group.conceptId,
-            quizAttemptId: input.quizAttemptId,
-            pKnownBefore: result.p_known_before,
-            pKnownAfter: result.p_known,
-            itemsAnswered: group.answers.length,
-            correctAnswers: nCorrect,
-            seededFromIrt: result.seeded_from_irt,
-            stepsJson: JSON.stringify(result.steps ?? [])
-          }
-        })
-      ]);
+      await store.saveUpdate({
+        userId: input.userId,
+        conceptId: group.conceptId,
+        quizAttemptId: input.quizAttemptId,
+        pKnownBefore: result.p_known_before,
+        pKnownAfter: result.p_known,
+        attemptCount: result.attempt_count,
+        correctCount: result.correct_count,
+        status: result.status,
+        itemsAnswered: group.answers.length,
+        correctAnswers: nCorrect,
+        seededFromIrt: result.seeded_from_irt,
+        stepsJson: JSON.stringify(result.steps ?? [])
+      });
       updatedCount++;
     } catch (err) {
       if (!(err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002')) {
