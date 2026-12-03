@@ -1,0 +1,46 @@
+{
+  "n_seeds": 10,
+  "abs_corr_cluster_theta_mean": 0.3058,
+  "models": {
+    "one_bkt_for_everyone": {
+      "log_loss": {
+        "mean": 0.4429,
+        "sd": 0.0172
+      },
+      "mastery_rmse": {
+        "mean": 0.2267,
+        "sd": 0.0129
+      }
+    },
+    "per_cluster_bkt": {
+      "log_loss": {
+        "mean": 0.4395,
+        "sd": 0.0173
+      },
+      "mastery_rmse": {
+        "mean": 0.224,
+        "sd": 0.0113
+      }
+    },
+    "irt_seeded_p_l0": {
+      "log_loss": {
+        "mean": 0.4413,
+        "sd": 0.0179
+      },
+      "mastery_rmse": {
+        "mean": 0.2258,
+        "sd": 0.0132
+      }
+    },
+    "per_cluster_bkt_with_irt_seeding": {
+      "log_loss": {
+        "mean": 0.4392,
+        "sd": 0.0182
+      },
+      "mastery_rmse": {
+        "mean": 0.2247,
+        "sd": 0.0121
+      }
+    }
+  }
+}
