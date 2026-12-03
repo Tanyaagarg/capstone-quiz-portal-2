@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { offlineTutorAnswer } from './offlineTutor';
 import prisma from '../config/db';
 import type { PrerequisiteStatus, ChatTurn, TopicAttempt } from './tutorContextService';
 
@@ -270,11 +271,8 @@ export class AdaptiveService {
         usedLlm: response.data.used_llm
       };
     } catch (err) {
-      console.error('Python ML backend hint generation failed:', err);
-      return {
-        text: 'I am unable to connect to the knowledge base right now. Please try again later.',
-        sources: []
-      };
+      console.error('Python ML backend hint generation failed; answering from study notes:', (err as Error).message);
+      return offlineTutorAnswer(payload);
     }
   }
 }

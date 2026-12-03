@@ -392,6 +392,12 @@ export const getAttemptResults = async (req: AuthRequest, res: Response) => {
       return res.status(403).json({ error: 'Access denied. You cannot view this attempt.' });
     }
 
+    // Responses are saved in parallel, so list them in the order the quiz showed the questions
+    const position = new Map(attempt.quiz.questions.map((q, i) => [q.id, i]));
+    attempt.responses.sort(
+      (a, b) => (position.get(a.questionId) ?? Infinity) - (position.get(b.questionId) ?? Infinity)
+    );
+
     return res.json(attempt);
   } catch (error) {
     console.error('Get attempt results error:', error);
