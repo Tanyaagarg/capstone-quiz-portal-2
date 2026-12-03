@@ -7,9 +7,13 @@ import pytest
 
 from irt.calibration import CalibratedItem
 from irt.evaluation import (
+    align_theta_scale,
+    binary_log_loss,
     cluster_bootstrap_ci,
+    expected_calibration_error,
     fisher_information_3pl,
     next_item_predictions_for_student,
+    paired_bootstrap_ci,
     roc_auc_score_binary,
     simulate_cat_for_student,
 )
@@ -60,7 +64,22 @@ def test_simulate_cat_and_next_item_predictions() -> None:
     assert np.isfinite(t_cat) and se_cat > 0
     assert np.isfinite(t_fix) and se_fix > 0
 
-    yt, yp = next_item_predictions_for_student(row, qids, bank)
-    assert yt == [1, 1, 1, 0]
+    yt, yp = next_item_predictions_for_student(row, qids, bank, random_seed=42)
+    assert len(yt) == 4
     assert len(yp) == 4
     assert all(0.0 < p < 1.0 for p in yp)
+
+
+def test_log_loss_ece_align_scale_and_paired_bootstrap() -> None:
+    y = np.array([0, 0, 1, 1])
+    p = np.array([0.1, 0.2, 0.8, 0.9])
+    assert binary_log_loss(y, p) < 0.25
+    assert expected_calibration_error(y, p, n_bins=2) == pytest.approx(0.15)
+
+    ref = np.array([-1.0, 0.0, 1.0])
+    hat = np.array([-2.0, 0.0, 2.0])
+    aligned = align_theta_scale(hat, ref)
+    assert np.allclose(aligned, ref)
+
+    ci = paired_bootstrap_ci(4, lambda idx: float(np.mean(p[idx])), n_boot=50, seed=7)
+    assert ci[1] <= ci[0] <= ci[2]

@@ -59,6 +59,69 @@ def roc_auc_score_binary(y_true: np.ndarray, y_score: np.ndarray) -> float:
     return (pos_ranks_sum - n_pos * (n_pos + 1) / 2.0) / (n_pos * n_neg)
 
 
+def binary_log_loss(y_true: np.ndarray, y_prob: np.ndarray, eps: float = 1e-12) -> float:
+    """Mean binary cross-entropy (log-loss)."""
+    y = np.asarray(y_true, dtype=np.float64)
+    p = np.clip(np.asarray(y_prob, dtype=np.float64), eps, 1.0 - eps)
+    return float(-np.mean(y * np.log(p) + (1.0 - y) * np.log(1.0 - p)))
+
+
+def expected_calibration_error(
+    y_true: np.ndarray,
+    y_prob: np.ndarray,
+    n_bins: int = 10,
+) -> float:
+    """10-bin Expected Calibration Error (ECE)."""
+    y = np.asarray(y_true, dtype=np.float64)
+    p = np.asarray(y_prob, dtype=np.float64)
+    edges = np.linspace(0.0, 1.0, n_bins + 1)
+    ece = 0.0
+    n = len(y)
+    if n == 0:
+        return 0.0
+    for b in range(n_bins):
+        if b == n_bins - 1:
+            mask = (p >= edges[b]) & (p <= edges[b + 1])
+        else:
+            mask = (p >= edges[b]) & (p < edges[b + 1])
+        cnt = int(np.sum(mask))
+        if cnt > 0:
+            ece += (cnt / n) * abs(float(np.mean(y[mask])) - float(np.mean(p[mask])))
+    return float(ece)
+
+
+def align_theta_scale(
+    theta_hat: np.ndarray,
+    theta_ref: np.ndarray,
+) -> np.ndarray:
+    """Linearly align theta_hat to theta_ref's mean and SD (eliminates arbitrary scale)."""
+    hat = np.asarray(theta_hat, dtype=np.float64)
+    ref = np.asarray(theta_ref, dtype=np.float64)
+    sd_hat = float(np.std(hat))
+    sd_ref = float(np.std(ref))
+    if sd_hat < 1e-12:
+        return np.full_like(hat, float(np.mean(ref)))
+    return float(np.mean(ref)) + (sd_ref / sd_hat) * (hat - float(np.mean(hat)))
+
+
+def paired_bootstrap_ci(
+    n_items_or_students: int,
+    metric_fn: Callable[[np.ndarray], float],
+    n_boot: int = 1000,
+    seed: int = 42,
+) -> Tuple[float, float, float]:
+    """Paired student-level bootstrap 95% CI for any indexable metric."""
+    rng = np.random.default_rng(seed)
+    all_idx = np.arange(n_items_or_students)
+    point = float(metric_fn(all_idx))
+    vals = np.empty(n_boot, dtype=np.float64)
+    for b in range(n_boot):
+        idx = rng.integers(0, n_items_or_students, size=n_items_or_students)
+        vals[b] = metric_fn(idx)
+    lo, hi = np.percentile(vals, [2.5, 97.5])
+    return point, float(lo), float(hi)
+
+
 def cluster_bootstrap_ci(
     student_ids: Sequence[int],
     metric_fn: Callable[[np.ndarray], float],
@@ -92,6 +155,7 @@ def simulate_cat_for_student(
     item_params: Mapping[str, CalibratedItem],
     k_items: int,
     adaptive: bool = True,
+    random_seed: int | None = None,
 ) -> Tuple[float, float]:
     """Simulate a k-item test on one student's observed responses.
 
@@ -100,11 +164,7 @@ def simulate_cat_for_student(
     adaptive:
         If True, selects the next unanswered item maximizing 3PL Fisher
         information at current EAP theta. If False, administers items in
-        fixed test order (baseline).
-
-    Returns
-    -------
-    (theta_est, posterior_se)
+        a random order (when `random_seed` is provided) or fixed order.
     """
     available = [
         j for j in range(len(question_ids)) if not np.isnan(responses_row[j])
@@ -118,7 +178,11 @@ def simulate_cat_for_student(
     se_curr = 1.0
 
     if not adaptive:
-        for j in available[:k_target]:
+        order = list(available)
+        if random_seed is not None:
+            rng = np.random.default_rng(random_seed)
+            rng.shuffle(order)
+        for j in order[:k_target]:
             qid = question_ids[j]
             selected_recs.append(AnswerRecord(qid, bool(responses_row[j] == 1.0)))
         eap, _, _ = estimate_theta_eap(selected_recs, item_params)
@@ -149,6 +213,7 @@ def next_item_predictions_for_student(
     responses_row: np.ndarray,
     question_ids: Sequence[str],
     item_params: Mapping[str, CalibratedItem],
+    random_seed: int | None = None,
 ) -> Tuple[List[int], List[float]]:
     """Sequential next-item predictions p_hat(u_j = 1 | u_{1..j-1}) for one student."""
     y_true: List[int] = []
@@ -156,7 +221,12 @@ def next_item_predictions_for_student(
     history: List[AnswerRecord] = []
     theta_curr = 0.0
 
-    for j, qid in enumerate(question_ids):
+    indices = list(range(len(question_ids)))
+    if random_seed is not None:
+        np.random.default_rng(random_seed).shuffle(indices)
+
+    for j in indices:
+        qid = question_ids[j]
         val = responses_row[j]
         if np.isnan(val):
             continue

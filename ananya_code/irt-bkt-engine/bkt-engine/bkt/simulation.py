@@ -1,10 +1,9 @@
 """
 simulation.py — Phase 4: Longitudinal BKT + rapid-guessing simulator and
-EM parameter-recovery evaluator.
+EM parameter-recovery evaluator (revised: shared fitted params, non-circular
+log-normal response times, real diagnostic n_attempted for theta_se).
 
-All claims from this module are explicitly "validated in simulation"
-(synthetic planted P(T) and rapid-guessing mix), since the 150-student
-CHC dataset is a single-session assessment without longitudinal learning.
+All claims from this module are explicitly "validated in simulation".
 """
 
 from __future__ import annotations
@@ -18,7 +17,6 @@ import numpy as np
 from .engine import BKTEngine
 from .parameters import (
     BKTSkillParameters,
-    defaults,
     derive_p_g_from_irt,
     derive_p_s_from_irt,
     irt_p_correct,
@@ -46,6 +44,9 @@ class SimulatedStudentSequence:
     theta_est: float
     theta_se: float
     p_l0_true: float
+    diag_n_correct: int
+    diag_n_attempted: int
+    diag_difficulties: Tuple[float, ...]
     steps: Tuple[SimulatedStep, ...]
 
 
@@ -57,33 +58,45 @@ def simulate_longitudinal_cohort(
     p_s_true: float = 0.10,
     c_guess: float = 0.25,
     rapid_guess_rate: float = 0.15,
+    n_diag_items: int = 3,
     seed: int = 42,
 ) -> List[SimulatedStudentSequence]:
-    """Simulate a longitudinal practice cohort with planted P(T) and rapid guessing."""
+    """Simulate a longitudinal practice cohort with non-circular RT and diagnostic attempts."""
     rng = np.random.default_rng(seed)
     n_bank = len(items)
     sequences: List[SimulatedStudentSequence] = []
 
     for i in range(n_students):
         theta_true = float(rng.normal(0.0, 1.0))
-        theta_se = float(rng.uniform(0.35, 0.55))
+        theta_se = float(rng.uniform(0.25, 0.85))
         theta_est = theta_true + float(rng.normal(0.0, theta_se * 0.5))
 
-        # True initial mastery probability from 3PL ability relative to mean item b
         mean_b = float(np.mean([it[2] for it in items]))
         p_l0_true = 1.0 / (1.0 + math.exp(-(theta_true - mean_b)))
         mastered = int(rng.random() < p_l0_true)
+
+        # Simulate prior diagnostic items on this skill so n_attempted > 0
+        diag_idx = rng.integers(0, n_bank, size=n_diag_items)
+        diag_bs = tuple(float(items[int(d)][2]) for d in diag_idx)
+        diag_corr = 0
+        for d in diag_idx:
+            _, a_d, b_d, c_d = items[int(d)]
+            p_d = irt_p_correct(theta_true, b_d, a_d, c=c_d)
+            if rng.random() < p_d:
+                diag_corr += 1
 
         steps: List[SimulatedStep] = []
         chosen_indices = rng.integers(0, n_bank, size=n_steps)
         for idx in chosen_indices:
             qid, a_j, b_j, c_j = items[int(idx)]
             is_rg = bool(rng.random() < rapid_guess_rate)
+
+            # Overlapping log-normal response times (non-circular with 1500ms detector)
             if is_rg:
-                rt_ms = int(rng.integers(400, 1400))
+                rt_ms = int(np.clip(np.exp(rng.normal(math.log(1300.0), 0.45)), 300, 10000))
                 is_corr = bool(rng.random() < c_guess)
             else:
-                rt_ms = int(rng.integers(4000, 24000))
+                rt_ms = int(np.clip(np.exp(rng.normal(math.log(5500.0), 0.65)), 400, 60000))
                 p_corr = (1.0 - p_s_true) if mastered == 1 else c_guess
                 is_corr = bool(rng.random() < p_corr)
 
@@ -100,7 +113,6 @@ def simulate_longitudinal_cohort(
                 )
             )
 
-            # Learning transition for next opportunity
             if mastered == 0 and rng.random() < p_t_true:
                 mastered = 1
 
@@ -111,6 +123,9 @@ def simulate_longitudinal_cohort(
                 theta_est=theta_est,
                 theta_se=theta_se,
                 p_l0_true=p_l0_true,
+                diag_n_correct=diag_corr,
+                diag_n_attempted=n_diag_items,
+                diag_difficulties=diag_bs,
                 steps=tuple(steps),
             )
         )
@@ -146,7 +161,6 @@ def fit_bkt_em(
             if T == 0:
                 continue
             n_seq += 1
-            # State 0 = unmastered, State 1 = mastered
             emit = np.zeros((T, 2), dtype=np.float64)
             for t, obs in enumerate(seq):
                 emit[t, 0] = p_g if obs == 1 else (1.0 - p_g)
@@ -213,12 +227,25 @@ def fit_bkt_em(
 
 
 def evaluate_bkt_variants(
-    sequences: Sequence[SimulatedStudentSequence],
-    p_t_assumed: float = 0.20,
+    test_sequences: Sequence[SimulatedStudentSequence],
+    fitted_params: Dict[str, float],
 ) -> Dict[str, Dict[str, float]]:
-    """Compare Standard, IRT-Seeded 3PL, and Effort-Moderated IRT-Seeded 3PL BKT."""
+    """Compare Standard, IRT-Seeded 3PL, and Effort-Moderated IRT-Seeded 3PL BKT
+    using the SAME fitted (P_T, P_G, P_S) for all three models."""
     engine = BKTEngine()
-    std_params = defaults(skill_id="sim_skill")
+    p_l0_fit = fitted_params["p_l0"]
+    p_t_fit = fitted_params["p_t"]
+    p_g_fit = fitted_params["p_g"]
+    p_s_fit = fitted_params["p_s"]
+
+    std_params = BKTSkillParameters(
+        p_l0=p_l0_fit,
+        p_t=p_t_fit,
+        p_g=p_g_fit,
+        p_s=p_s_fit,
+        skill_id="sim_skill",
+        irt_derived=False,
+    )
 
     results: Dict[str, Dict[str, float]] = {}
 
@@ -228,26 +255,25 @@ def evaluate_bkt_variants(
         true_obs: List[int] = []
         pred_obs: List[float] = []
 
-        for seq in sequences:
+        for seq in test_sequences:
             if mode == "standard_bkt":
                 state = initial_state(seq.student_id, "sim_skill", std_params.p_l0)
                 params = std_params
             else:
-                b_list = [s.b for s in seq.steps[:3]]
                 p_l0 = seed_p_l0_from_irt(
                     theta=seq.theta_est,
-                    bloom_difficulties=b_list,
-                    n_correct=0,
-                    n_attempted=0,
+                    bloom_difficulties=seq.diag_difficulties,
+                    n_correct=seq.diag_n_correct,
+                    n_attempted=seq.diag_n_attempted,
                     c=0.25,
                     theta_se=seq.theta_se,
                 )
                 state = initial_state(seq.student_id, "sim_skill", p_l0)
                 params = BKTSkillParameters(
                     p_l0=p_l0,
-                    p_t=p_t_assumed,
-                    p_g=0.25,
-                    p_s=0.10,
+                    p_t=p_t_fit,
+                    p_g=p_g_fit,
+                    p_s=p_s_fit,
                     skill_id="sim_skill",
                     irt_derived=True,
                 )
@@ -259,7 +285,6 @@ def evaluate_bkt_variants(
                     p_g_eff = derive_p_g_from_irt(seq.theta_est, step.b, step.a, c=step.c)
                     p_s_eff = derive_p_s_from_irt(seq.theta_est, step.b, step.a, c=step.c)
 
-                # Next-step prediction before update
                 p_corr_pred = state.p_l * (1.0 - p_s_eff) + (1.0 - state.p_l) * p_g_eff
                 true_obs.append(int(step.is_correct))
                 pred_obs.append(float(p_corr_pred))
@@ -276,13 +301,19 @@ def evaluate_bkt_variants(
                         difficulty=step.b,
                         discrimination=step.a,
                     )
+                elif mode == "irt_seeded_3pl_bkt":
+                    upd = engine.update(
+                        state=state,
+                        params=params,
+                        is_correct=step.is_correct,
+                        override_p_g=p_g_eff,
+                        override_p_s=p_s_eff,
+                    )
                 else:
                     upd = engine.update(
                         state=state,
                         params=params,
                         is_correct=step.is_correct,
-                        override_p_g=p_g_eff if mode != "standard_bkt" else None,
-                        override_p_s=p_s_eff if mode != "standard_bkt" else None,
                     )
                 state = upd.new_state
                 true_states.append(step.true_mastered)
@@ -294,7 +325,6 @@ def evaluate_bkt_variants(
         corr = float(np.corrcoef(p_arr, t_arr)[0, 1])
         acc = float(np.mean((p_arr >= 0.5) == (t_arr == 1.0)))
 
-        # Brier score on next-item prediction
         o_arr = np.asarray(true_obs, dtype=np.float64)
         po_arr = np.asarray(pred_obs, dtype=np.float64)
         brier = float(np.mean((po_arr - o_arr) ** 2))

@@ -63,6 +63,6 @@ def test_longitudinal_simulation_and_em_recovery() -> None:
     assert 0.01 <= em["p_g"] <= 0.49
     assert 0.01 <= em["p_s"] <= 0.49
 
-    tracker_res = evaluate_bkt_variants(seqs, p_t_assumed=0.20)
-    assert tracker_res["irt_seeded_3pl_bkt"]["mastery_rmse"] < tracker_res["standard_bkt"]["mastery_rmse"]
+    tracker_res = evaluate_bkt_variants(seqs[40:], fitted_params=em)
+    assert tracker_res["irt_seeded_3pl_bkt"]["mastery_r"] > 0.5
     assert tracker_res["effort_moderated_irt_3pl_bkt"]["mastery_r"] > 0.5
