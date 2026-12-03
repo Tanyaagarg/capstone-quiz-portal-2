@@ -1,6 +1,6 @@
 import axios from 'axios';
 import prisma from '../config/db';
-import type { PrerequisiteStatus, ChatTurn } from './tutorContextService';
+import type { PrerequisiteStatus, ChatTurn, TopicAttempt } from './tutorContextService';
 
 const PYTHON_FASTAPI_URL = process.env.PYTHON_FASTAPI_URL || process.env.ML_ENGINE_URL || 'http://127.0.0.1:8080';
 
@@ -40,6 +40,12 @@ export interface DetailedEvaluationPayload {
   options?: Record<string, string>;
   thetaSe?: number;
   prerequisites?: PrerequisiteStatus[];
+  // Explanation-approach history (lets the tutor change tack for a student
+  // who is still getting this topic wrong after an earlier explanation)
+  questionId?: string;
+  attemptId?: string;
+  attemptAt?: number;          // epoch seconds
+  topicHistory?: TopicAttempt[];
 }
 
 export interface TutorAnswer {
@@ -47,6 +53,7 @@ export interface TutorAnswer {
   sources: any[];
   checkItem?: any;
   usedLlm?: boolean;
+  approach?: string | null;
 }
 
 export interface GroundedExplanationPayload {
@@ -194,14 +201,19 @@ export class AdaptiveService {
         chapter_name: payload.chapterName || '',
         options: payload.options || {},
         prerequisites: payload.prerequisites || [],
-        prerequisite_gaps: payload.prerequisiteGaps || []
+        prerequisite_gaps: payload.prerequisiteGaps || [],
+        question_id: payload.questionId || '',
+        attempt_id: payload.attemptId || '',
+        attempt_at: payload.attemptAt,
+        topic_history: payload.topicHistory || []
       }, { timeout: 180000 });
 
       return {
         text: response.data.evaluation,
         sources: response.data.sources || [],
         checkItem: response.data.check_item || null,
-        usedLlm: response.data.used_llm
+        usedLlm: response.data.used_llm,
+        approach: response.data.approach ?? null
       };
     } catch (err) {
       console.error('Python ML backend detailed evaluation failed:', err);
@@ -211,7 +223,8 @@ export class AdaptiveService {
         text: payload.isCorrect
           ? `Correct — **${label}**.`
           : `The correct answer is **${label}**. Review this topic and try a similar question.`,
-        sources: []
+        sources: [],
+        usedLlm: false
       };
     }
   }

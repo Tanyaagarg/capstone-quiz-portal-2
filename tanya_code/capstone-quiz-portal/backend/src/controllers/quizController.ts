@@ -10,6 +10,8 @@ import {
   getStudentTopicMastery,
   getPrerequisiteStatuses,
   topicIdsToNames,
+  getTopicAttemptHistory,
+  attemptTime,
   optionsOf
 } from '../services/tutorContextService';
 
@@ -491,19 +493,34 @@ export const getAttemptEvaluations = async (req: any, res: any) => {
       ...(storedEval.possibleGaps || [])
     ].filter(id => id !== topicId));
 
+    // Past attempts on this topic + when this one was answered: the tutor uses
+    // them to avoid repeating an explanation that didn't help this student.
+    const topicHistory = await getTopicAttemptHistory(attempt.userId, topicId);
+    const attemptAt = attemptTime(attempt);
+
     const evaluations: Record<string, string> = {};
     const sources: Record<string, any[]> = {};
     const checkItems: Record<string, any> = {};
+    let anyFallback = false;
 
     const evaluateOne = async (response: typeof attempt.responses[number]) => {
       const q = response.question;
+      const isCorrect = response.selectedAnswer === q.correctAnswer;
+      if (isCorrect) {
+        const opts = optionsOf(q);
+        const optText = opts[q.correctAnswer as keyof typeof opts];
+        const label = optText ? `${q.correctAnswer}) ${optText}` : q.correctAnswer;
+        evaluations[q.id] = `Correct — **${label}**. Solid grasp of this concept.`;
+        sources[q.id] = [];
+        return;
+      }
       const result = await AdaptiveService.getDetailedEvaluation({
         userId: attempt.userId,
         questionText: q.text,
         options: optionsOf(q),
         selectedAnswer: response.selectedAnswer || 'None',
         correctAnswer: q.correctAnswer,
-        isCorrect: response.selectedAnswer === q.correctAnswer,
+        isCorrect,
         currentTheta: attempt.user.theta,
         thetaSe: attempt.user.thetaSe,
         masteryProbability: conceptMastery,
@@ -511,8 +528,13 @@ export const getAttemptEvaluations = async (req: any, res: any) => {
         topicName: topicCtx.topicName,
         chapterName: topicCtx.chapterName,
         prerequisites,
-        prerequisiteGaps: irtGapNames
+        prerequisiteGaps: irtGapNames,
+        questionId: q.id,
+        attemptId: attempt.id,
+        attemptAt,
+        topicHistory
       });
+      if (result.usedLlm === false) anyFallback = true;
       evaluations[q.id] = result.text;
       sources[q.id] = result.sources;
       if (result.checkItem) checkItems[q.id] = result.checkItem;
@@ -529,7 +551,9 @@ export const getAttemptEvaluations = async (req: any, res: any) => {
     }
 
     const payload = { evaluations, sources, checkItems };
-    await prisma.quizAttempt.update({
+    // Don't freeze offline fallback text into the attempt: the next visit
+    // should try the tutor again (the Python side caches what succeeded).
+    if (!anyFallback) await prisma.quizAttempt.update({
       where: { id: attempt.id },
       data: { evaluationJson: JSON.stringify({ ...storedEval, tutorFeedback: payload }) }
     }).catch(err => console.warn('Could not cache tutor feedback:', err));

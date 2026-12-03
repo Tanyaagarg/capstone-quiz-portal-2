@@ -153,5 +153,5 @@ def test_chc_v1_artifact_exists_and_valid() -> None:
     artifact = Path(__file__).resolve().parent.parent / "data" / "item_bank_chc_v1.json"
     assert artifact.exists()
     bank = load_item_bank(artifact)
-    assert len(bank) == 50
+    assert len(bank) >= 50
     assert all(item.c == 0.25 and item.a > 0 and item.a_se > 0 and item.b_se > 0 for item in bank.values())

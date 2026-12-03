@@ -17,6 +17,13 @@ export interface PrerequisiteStatus {
   mastery: number | null; // 0–1, null = never assessed
 }
 
+export interface TopicAttempt {
+  attempt_id: string;
+  at: number;      // epoch seconds the attempt was submitted
+  correct: number;
+  total: number;
+}
+
 export interface ChatTurn {
   role: 'user' | 'assistant';
   content: string;
@@ -88,6 +95,32 @@ export async function getPrerequisiteStatuses(
     name: e.prerequisite.name,
     mastery: mastery.has(e.prerequisiteId) ? mastery.get(e.prerequisiteId)! : null
   }));
+}
+
+/** Epoch seconds an attempt was answered (submission time, else start). */
+export function attemptTime(att: { submittedAt?: Date | null; startedAt: Date }): number {
+  return Math.floor((att.submittedAt || att.startedAt).getTime() / 1000);
+}
+
+/**
+ * The student's completed attempts on one topic, oldest first. The tutor uses
+ * these to judge whether an earlier explanation helped (next attempt all
+ * correct) or not (another mistake), even for attempts whose review was
+ * never opened.
+ */
+export async function getTopicAttemptHistory(userId: string, topicId: string, limit = 20): Promise<TopicAttempt[]> {
+  const attempts = await prisma.quizAttempt.findMany({
+    where: { userId, status: 'COMPLETED', quiz: { topicId } },
+    orderBy: { startedAt: 'desc' },
+    take: limit,
+    include: { responses: { select: { selectedAnswer: true, question: { select: { correctAnswer: true } } } } }
+  });
+  return attempts.reverse().map(att => ({
+    attempt_id: att.id,
+    at: attemptTime(att),
+    correct: att.responses.filter(r => r.selectedAnswer === r.question.correctAnswer).length,
+    total: att.responses.length
+  })).filter(a => a.total > 0);
 }
 
 /** Map topic IDs (e.g. IRT gap IDs) to topic names; unknown IDs are dropped. */
