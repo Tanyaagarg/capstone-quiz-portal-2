@@ -22,7 +22,12 @@ def embed_chunks(chunks: List[TextbookChunk]) -> List[EmbeddedChunk]:
         return []
     
     model = _get_model()
-    texts = [chunk.text for chunk in chunks]
+    # Prefix chapter/section so short passages still carry their topic.
+    texts = [
+        f"{chunk.concept_name}. {chunk.section}. {chunk.text}" if chunk.section
+        else f"{chunk.concept_name}. {chunk.text}"
+        for chunk in chunks
+    ]
     embeddings = model.encode(texts, show_progress_bar=False)
     
     embedded_chunks = []

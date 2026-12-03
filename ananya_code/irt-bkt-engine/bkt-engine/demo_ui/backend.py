@@ -27,7 +27,7 @@ import json
 from fastapi import FastAPI, HTTPException
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
-from typing import List, Dict, Any
+from typing import List, Dict, Any, Optional
 
 from examples.mock_orchestrator import BKTOrchestrator, IRTItemBank, IRTStudentProfile, ConceptIRTInfo, PracticeQuestion
 from irt.theta import estimate_theta, AnswerRecord, QuestionIRTParameters
@@ -61,6 +61,18 @@ try:
         concept_name_map[c["concept_id"]] = c["concept_name"]
 except Exception as e:
     print(f"Error loading {CONCEPTS_FILE}: {e}")
+
+# Also load Prisma Topic UUID -> Topic.name so RAG prompts get human-readable names
+_prisma_db = _irt_bkt_root.parent.parent / "tanya_code" / "capstone-quiz-portal" / "backend" / "prisma" / "dev.db"
+if _prisma_db.exists():
+    try:
+        import sqlite3
+        _conn = sqlite3.connect(str(_prisma_db))
+        for _tid, _tname in _conn.execute("SELECT id, name FROM Topic"):
+            concept_name_map[_tid] = _tname
+        _conn.close()
+    except Exception as _e:
+        print(f"Warning: could not load Topic names from dev.db: {_e}")
 
 # Update questions with misconception tags
 try:
@@ -295,16 +307,38 @@ class QuizEvaluationRequest(BaseModel):
     current_theta_se: float = 1.0
     answers: List[AdaptiveAnswerSubmit]
 
+class PrerequisiteIn(BaseModel):
+    name: str
+    mastery: Optional[float] = None   # 0–1; None = never assessed
+
+
+class ChatTurnIn(BaseModel):
+    role: str        # "user" | "assistant"
+    content: str
+
+
 class GroundedExplainRequest(BaseModel):
+    """Hint (mid-quiz) or chat request for the RAG tutor."""
     user_id: str
-    topic_id: str
-    question_text: str
+    topic_id: str = ""
+    topic_name: str = ""
+    chapter_name: str = ""
+    question_text: str = ""
+    options: Dict[str, str] = {}
+    correct_answer: str = ""          # used privately to keep hints accurate; never revealed
     user_query: str = ""
+    mode: str = "chat"                # "chat" | "hint"
+    hint_level: int = 1
     current_theta: float = 0.0
+    theta_se: Optional[float] = None
     mastery_probability: float = 0.5
-    prerequisite_gaps: list[str] = []
+    prerequisites: List[PrerequisiteIn] = []
+    prerequisite_gaps: List[str] = []  # legacy: names only
+    history: List[ChatTurnIn] = []
+
 
 class EvaluateAnswerRequest(BaseModel):
+    """Post-answer feedback request for the RAG tutor."""
     user_id: str
     question_text: str
     selected_answer: str
@@ -313,7 +347,14 @@ class EvaluateAnswerRequest(BaseModel):
     current_theta: float
     mastery_probability: float
     topic_id: str = "generic"
-    prerequisite_gaps: list[str] = []
+    topic_name: str = ""
+    chapter_name: str = ""
+    options: Dict[str, str] = {}
+    question_id: str = ""
+    theta_se: Optional[float] = None
+    misconception_tag: Optional[str] = None
+    prerequisites: List[PrerequisiteIn] = []
+    prerequisite_gaps: List[str] = []  # legacy: names only
 
 @app.post("/api/v1/adaptive/evaluate")
 def api_adaptive_evaluate(req: QuizEvaluationRequest):
@@ -339,99 +380,95 @@ def api_adaptive_evaluate(req: QuizEvaluationRequest):
         current_theta_se=req.current_theta_se,
     ).to_dict()
 
-from rag.tutor import generate_tutoring_response
-from rag.models import TutoringContext
-from rag.vector_store import retrieve
+from rag.pipeline import tutor as rag_tutor, prerequisite_statuses
+from rag.models import ChatMessage
+
+
+def _topic_name(topic_id: str, topic_name: str) -> str:
+    """Prefer the portal's topic name; fall back to legacy concept-id lookups."""
+    if topic_name:
+        return topic_name
+    if topic_id and topic_id != "generic" and not (len(topic_id) == 36 and topic_id.count("-") == 4):
+        return concept_name_map.get(topic_id, topic_id)
+    return ""
+
+
+def _response_payload(resp) -> Dict[str, Any]:
+    return {
+        "sources": resp.sources,
+        "profile": resp.profile,
+        "check_item": resp.check_item,
+        "used_llm": resp.used_llm,
+    }
+
 
 @app.post("/api/v1/tutor/grounded-explain")
 def api_grounded_explain(req: GroundedExplainRequest):
     """
-    Called by the Node.js backend for RAG-grounded AI tutor hints.
-    Returns Socratic hint with NCERT textbook citations.
+    Called by the Node.js backend for hints (mode="hint") and tutor chat
+    (mode="chat"). Personalised by theta, concept mastery and prerequisite
+    gaps; grounded in course material + NCERT with citations.
     """
+    mode = req.mode if req.mode in ("hint", "chat") else "chat"
     try:
-        import re
-        theta = req.current_theta
-        mastery = req.mastery_probability
-        
-        theta_match = re.search(r'θ=([\-\d\.]+)', req.user_query)
-        if theta_match:
-            theta = float(theta_match.group(1))
-            
-        mastery_match = re.search(r'mastery=([\d\.]+)%', req.user_query)
-        if mastery_match:
-            mastery = float(mastery_match.group(1)) / 100.0
-
-        student_query = req.user_query if req.user_query else req.question_text
-
-        retrieved = retrieve(concept_id=req.topic_id, query=req.question_text, top_k=2)
-        sources = [
-            {"title": f"Source: {rc.chunk.source}", "excerpt": rc.chunk.text, "page": f"Part {rc.chunk.chunk_index+1}"}
-            for rc in retrieved
-        ]
-        
-        # We can just build a basic context and call the tutor model
-        context = TutoringContext(
-            concept_id=req.topic_id,
-            concept_name=concept_name_map.get(req.topic_id, req.topic_id),
-            theta=theta,
-            mastery_probability=mastery,
-            student_answer=student_query,
-            correct_answer="N/A",
-            misconception_tag=None,
-            retrieved_chunks=retrieved,
-            prerequisite_gaps=req.prerequisite_gaps
+        resp = rag_tutor(
+            mode=mode,
+            topic_name=_topic_name(req.topic_id, req.topic_name),
+            chapter_name=req.chapter_name,
+            question_text=req.question_text,
+            options=req.options,
+            correct_answer=req.correct_answer,
+            user_query=req.user_query or ("" if mode == "hint" else req.question_text),
+            hint_level=req.hint_level,
+            theta=req.current_theta,
+            theta_se=req.theta_se,
+            mastery_probability=req.mastery_probability,
+            prerequisites=prerequisite_statuses([p.dict() for p in req.prerequisites]),
+            prerequisite_gaps=req.prerequisite_gaps,
+            history=[ChatMessage(h.role, h.content) for h in req.history],
         )
-        tutor_resp = generate_tutoring_response(context)
-        
-        return {
-            "hint": tutor_resp.response_text,
-            "sources": sources
-        }
+        return {"hint": resp.response_text, **_response_payload(resp)}
     except Exception as e:
         print(f"RAG tutor error: {e}")
         return {
-            "hint": f"Recall the core Physics principle behind: {req.question_text[:60]}...",
-            "sources": []
+            "hint": "I couldn't reach the study material just now. Re-read the question and "
+                    "identify which law or formula it is testing.",
+            "sources": [],
         }
+
 
 @app.post("/api/v1/tutor/evaluate-answer")
 def api_evaluate_answer(req: EvaluateAnswerRequest):
     """
-    Called by the Node.js backend to provide personalized 
-    feedback on a student's answer based on their IRT theta and BKT mastery.
-    Uses local Ollama via RAG tutor to generate dynamic, contextual explanations.
+    Called by the Node.js backend for personalised feedback on one answered
+    question (quiz review).
     """
     try:
-        # Assuming topic_id is part of the context or we just use a generic search
-        retrieved = retrieve(concept_id=req.topic_id, query=req.question_text, top_k=1)
-        
-        context = TutoringContext(
-            concept_id=req.topic_id,
-            concept_name=concept_name_map.get(req.topic_id, req.topic_id),
-            theta=req.current_theta,
-            mastery_probability=req.mastery_probability,
+        resp = rag_tutor(
+            mode="feedback",
+            topic_name=_topic_name(req.topic_id, req.topic_name),
+            chapter_name=req.chapter_name,
+            question_id=req.question_id,
+            question_text=req.question_text,
+            options=req.options,
             student_answer=req.selected_answer,
             correct_answer=req.correct_answer,
-            misconception_tag=None,
-            retrieved_chunks=retrieved,
-            prerequisite_gaps=req.prerequisite_gaps
+            is_correct=req.is_correct,
+            misconception_tag=req.misconception_tag,
+            theta=req.current_theta,
+            theta_se=req.theta_se,
+            mastery_probability=req.mastery_probability,
+            prerequisites=prerequisite_statuses([p.dict() for p in req.prerequisites]),
+            prerequisite_gaps=req.prerequisite_gaps,
         )
-        
-        tutor_resp = generate_tutoring_response(context)
-        evaluation = tutor_resp.response_text
+        return {"evaluation": resp.response_text, **_response_payload(resp)}
     except Exception as e:
         print(f"RAG tutor error: {e}")
-        # Fallback logic
-        base_explanation = f"The correct answer is {req.correct_answer}. "
-        if req.is_correct:
-            evaluation = f"Great job! {base_explanation}"
-        else:
-            evaluation = f"You selected {req.selected_answer}, but {base_explanation} Keep reviewing the concept."
-            
-    return {
-        "evaluation": evaluation
-    }
+        correct = req.options.get(req.correct_answer, "") if req.options else ""
+        label = f"{req.correct_answer}) {correct}" if correct else req.correct_answer
+        evaluation = (f"Correct — **{label}**." if req.is_correct
+                      else f"The correct answer is **{label}**. Review this topic and try a similar question.")
+        return {"evaluation": evaluation, "sources": []}
 
 from fastapi.responses import RedirectResponse
 

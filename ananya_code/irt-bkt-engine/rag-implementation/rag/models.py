@@ -3,7 +3,8 @@ models.py — Data types for the RAG engine.
 """
 
 from dataclasses import dataclass, field
-from typing import List, Optional
+from typing import Any, Dict, List, Optional
+
 
 @dataclass
 class TextbookChunk:
@@ -14,6 +15,23 @@ class TextbookChunk:
     chunk_index: int
     text: str
     source: str
+    section: str = ""          # e.g. "11.6 Factors on which resistance depends"
+    page: Optional[int] = None  # printed textbook page number, when known
+    kind: str = "text"         # text | summary | activity | example | exercise | material | notes | worked_example
+    topic: str = ""            # course topic name (learning material); "" for textbook passages
+
+    @property
+    def chunk_id(self) -> str:
+        return f"{self.concept_id}_{self.chunk_index}"
+
+    def citation(self) -> str:
+        parts = [self.source]
+        if self.section:
+            parts.append(f"§{self.section}")
+        if self.page:
+            parts.append(f"p. {self.page}")
+        return ", ".join(parts)
+
 
 @dataclass
 class EmbeddedChunk:
@@ -21,11 +39,13 @@ class EmbeddedChunk:
     chunk: TextbookChunk
     embedding: List[float]
 
+
 @dataclass
 class RetrievedChunk:
-    """A chunk retrieved from the vector store, optionally with a similarity score/distance."""
+    """A chunk retrieved from the vector store, with its cosine distance (lower = closer)."""
     chunk: TextbookChunk
     distance: Optional[float] = None
+
 
 @dataclass
 class ConceptContent:
@@ -34,6 +54,20 @@ class ConceptContent:
     concept_name: str
     chapter: str
     sections: List[str]  # Each section will become one TextbookChunk
+
+
+@dataclass
+class PrerequisiteStatus:
+    """A prerequisite topic and the student's mastery of it (None = never assessed)."""
+    name: str
+    mastery: Optional[float] = None
+
+
+@dataclass
+class ChatMessage:
+    role: str      # "user" | "assistant"
+    content: str
+
 
 @dataclass
 class TutoringContext:
@@ -49,12 +83,34 @@ class TutoringContext:
     turn_number: int = 1
     prerequisite_gaps: List[str] = field(default_factory=list)
 
+    # ── Added for personalised, mode-aware tutoring ──────────────────────────
+    mode: str = "feedback"                 # feedback | hint | chat
+    is_correct: Optional[bool] = None
+    question_text: str = ""
+    options: Dict[str, str] = field(default_factory=dict)   # {"A": "...", ...}
+    chapter_name: str = ""
+    theta_se: Optional[float] = None
+    prerequisites: List[PrerequisiteStatus] = field(default_factory=list)
+    prerequisite_chunks: List[RetrievedChunk] = field(default_factory=list)
+    user_query: str = ""
+    hint_level: int = 1
+    history: List[ChatMessage] = field(default_factory=list)
+    solution: str = ""                       # teacher's worked explanation (question bank)
+    item_difficulty: Optional[float] = None  # IRT b of this question, if calibrated
+    check_item: Optional[Any] = None         # question_bank.BankQuestion follow-up
+
+
 @dataclass
 class TutoringResponse:
     """The output from the AI tutor."""
     response_text: str
     retrieved_chunk_ids: List[str]
     turn_number: int
+    sources: List[Dict[str, str]] = field(default_factory=list)
+    profile: Dict[str, str] = field(default_factory=dict)
+    used_llm: bool = True
+    check_item: Optional[Dict[str, Any]] = None   # {"question_id", "question_text", "options"} — no answer
+
 
 @dataclass
 class TutoringTurn:
