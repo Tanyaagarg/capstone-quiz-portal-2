@@ -1,0 +1,36 @@
+{
+  "request": {
+    "userId": "6a7cd620-e827-46a8-b9a6-78b730d61352",
+    "currentThetaBefore": 0.8,
+    "currentThetaSeBefore": 1,
+    "nAnswers": 50,
+    "sampleAnswer": {
+      "questionId": "c6cf8958-6af8-42bb-81e0-aa8aabc009d3",
+      "topicId": "single-quiz-topic-id",
+      "isCorrect": true,
+      "timeSpent": 15000,
+      "answerChanges": 1
+    }
+  },
+  "response": {
+    "newTheta": -0.1887,
+    "thetaSe": 0.3961,
+    "masteryProbability": 0.3662,
+    "masteryStatus": "NEEDS_REVISION",
+    "prerequisiteGaps": [
+      "Logical Reasoning"
+    ],
+    "topicMasteries": {
+      "Fluid Intelligence (Gf)": 0.5248,
+      "Visual Processing (Gv)": 0.7741,
+      "Working Memory (Gwm)": 0.5348,
+      "Logical Reasoning": 0.3782
+    }
+  },
+  "persistedUserSnapshot": {
+    "id": "6a7cd620-e827-46a8-b9a6-78b730d61352",
+    "username": "student10",
+    "theta": -0.1887,
+    "thetaSe": 0.3961
+  }
+}

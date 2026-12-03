@@ -106,36 +106,16 @@ from .exceptions import InvalidParameterError, IRTParameterRangeError
 # ── Core 2PL ICC ─────────────────────────────────────────────────────────────
 
 
-def irt_p_correct(theta: float, b: float, a: float = MASTERY_REFERENCE_DISCRIMINATION) -> float:
-    """2PL Item Characteristic Curve: P(correct | θ, a, b) = 1 / (1 + exp(−a(θ − b))).
+def irt_p_correct(
+    theta: float,
+    b: float,
+    a: float = MASTERY_REFERENCE_DISCRIMINATION,
+    c: float = 0.0,
+) -> float:
+    """2PL/3PL Item Characteristic Curve: c + (1 - c) / (1 + exp(−a(θ − b))).
 
-    This is the ONLY place in the BKT engine where the 2PL formula is
-    defined — engine.py and mastery.py reuse this function rather than
-    re-implementing the sigmoid. Mirrors theta.py's `probability_correct()`
-    in the IRT engine so both modules are always mathematically identical.
-
-    The formula matches the IRT engine's theta.py exactly:
-        z = -a * (theta - b)
-        P = 1 / (1 + exp(z))   [computed in numerically stable form]
-    So when theta >> b: z → -inf → P → 1 (high ability, easy item → correct).
-    When theta << b: z → +inf → P → 0 (low ability, hard item → incorrect).
-
-    Parameters
-    ----------
-    theta : float
-        Student ability on the logit scale (from IRT engine ThetaResult.theta).
-    b : float
-        Item difficulty on the same logit scale (QuestionIRTParameters.difficulty).
-    a : float
-        Item discrimination (QuestionIRTParameters.discrimination). Defaults to
-        MASTERY_REFERENCE_DISCRIMINATION (= 1.0) when no per-item value exists.
-
-    Raises
-    ------
-    IRTParameterRangeError
-        if `a` <= 0 (non-positive discrimination reverses the ICC and produces
-        a decreasing curve, which is psychometrically nonsensical for a scored item),
-        or if theta or b are non-finite.
+    Defaults to c=0.0 (2PL) for backwards compatibility; pass c=0.25 for
+    4-option MCQ 3PL alignment.
     """
     if not math.isfinite(theta):
         raise IRTParameterRangeError(f"theta must be finite, got {theta!r}")
@@ -146,18 +126,18 @@ def irt_p_correct(theta: float, b: float, a: float = MASTERY_REFERENCE_DISCRIMIN
             f"discrimination a must be > 0, got {a!r}. "
             "A non-positive discrimination reverses the item characteristic curve."
         )
+    if not (0.0 <= c < 1.0):
+        raise IRTParameterRangeError(f"guessing c must be in [0, 1), got {c!r}")
     # z = -a*(theta - b); numerically stable: avoid exp(large positive)
     z = -a * (theta - b)
     z_clamped = max(-LOGISTIC_EXPONENT_CLAMP, min(LOGISTIC_EXPONENT_CLAMP, z))
     if z_clamped >= 0:
-        # z >= 0 means theta <= b (student below difficulty): P(correct) < 0.5
-        # Use: 1/(1+exp(z)) = exp(-z)/(exp(-z)+1) — but simpler: direct formula
         ez = math.exp(-z_clamped)
-        return ez / (1.0 + ez)
+        p_2pl = ez / (1.0 + ez)
     else:
-        # z < 0 means theta > b (student above difficulty): P(correct) > 0.5
         ez = math.exp(z_clamped)
-        return 1.0 / (1.0 + ez)
+        p_2pl = 1.0 / (1.0 + ez)
+    return c + (1.0 - c) * p_2pl
 
 
 # ── BKTSkillParameters ────────────────────────────────────────────────────────
@@ -253,22 +233,16 @@ def derive_p_g_from_irt(
     theta: float,
     b: float,
     a: float = MASTERY_REFERENCE_DISCRIMINATION,
+    c: float = 0.0,
 ) -> float:
     """Derive an IRT-informed effective guess probability for a single item.
 
-    Formula:
-        P(G)_eff = P_G_IRT_BASE × (1 − P_irt) + P_G_IRT_FLOOR
-
-    where P_irt = irt_p_correct(θ, a, b).
-
-    When P_irt → 1 (student is very likely to answer correctly under IRT),
-    effective P(G) → P_G_IRT_FLOOR (minimal guessing component).
-    When P_irt → 0 (very hard for this student), effective P(G) → base default.
-
-    Result is clamped to [P_G_CLAMP_MIN, P_G_CLAMP_MAX].
+    When c > 0 (3PL), respects the physical guessing floor `c`.
     """
-    p_irt = irt_p_correct(theta, b, a)
+    p_irt = irt_p_correct(theta, b, a, c=c)
     p_g_eff = P_G_IRT_BASE * (1.0 - p_irt) + P_G_IRT_FLOOR
+    if c > 0.0:
+        p_g_eff = max(c, p_g_eff)
     return max(P_G_CLAMP_MIN, min(P_G_CLAMP_MAX, p_g_eff))
 
 
@@ -276,18 +250,10 @@ def derive_p_s_from_irt(
     theta: float,
     b: float,
     a: float = MASTERY_REFERENCE_DISCRIMINATION,
+    c: float = 0.0,
 ) -> float:
-    """Derive an IRT-informed effective slip probability for a single item.
-
-    Formula:
-        P(S)_eff = P_S_IRT_BASE × (1 − P_irt) + P_S_IRT_FLOOR
-
-    When P_irt → 1 (easy item for this student), effective P(S) → floor.
-    When P_irt → 0 (hard item), effective P(S) → base default.
-
-    Result is clamped to [P_S_CLAMP_MIN, P_S_CLAMP_MAX].
-    """
-    p_irt = irt_p_correct(theta, b, a)
+    """Derive an IRT-informed effective slip probability for a single item."""
+    p_irt = irt_p_correct(theta, b, a, c=c)
     p_s_eff = P_S_IRT_BASE * (1.0 - p_irt) + P_S_IRT_FLOOR
     return max(P_S_CLAMP_MIN, min(P_S_CLAMP_MAX, p_s_eff))
 
@@ -338,6 +304,18 @@ def derive_p_t_from_difficulty(mean_b: float) -> float:
 # ── IRT → P(L0) cold-start seeding ──────────────────────────────────────────
 
 
+def derive_prior_strength_from_theta_se(
+    theta_se: float,
+    base_strength: float = MASTERY_PRIOR_STRENGTH,
+    ref_se: float = 0.5,
+) -> float:
+    """Scale Beta-Bernoulli prior strength inversely with IRT theta_se^2."""
+    if not math.isfinite(theta_se) or theta_se <= 0:
+        raise IRTParameterRangeError(f"theta_se must be finite and > 0, got {theta_se!r}")
+    scaled = base_strength * (ref_se / max(theta_se, 0.1)) ** 2
+    return max(0.5, min(10.0, scaled))
+
+
 def seed_p_l0_from_irt(
     theta: float,
     bloom_difficulties: Sequence[float],
@@ -345,6 +323,8 @@ def seed_p_l0_from_irt(
     n_attempted: int,
     a_ref: float = MASTERY_REFERENCE_DISCRIMINATION,
     prior_strength: float = MASTERY_PRIOR_STRENGTH,
+    c: float = 0.0,
+    theta_se: Optional[float] = None,
 ) -> float:
     """Compute IRT-seeded P(L0) using the same Beta-Bernoulli shrinkage blend
     as the IRT engine's mastery_initializer.py.
@@ -396,17 +376,22 @@ def seed_p_l0_from_irt(
             f"n_attempted={n_attempted}"
         )
 
-    # Theta-implied accuracy: mean 2PL P(correct) at this student's theta over
-    # all items that probed this concept, using the reference discrimination.
+    eff_prior_strength = (
+        derive_prior_strength_from_theta_se(theta_se, base_strength=prior_strength)
+        if theta_se is not None
+        else prior_strength
+    )
+
+    # Theta-implied accuracy: mean 2PL/3PL P(correct) at this student's theta
     theta_implied = sum(
-        irt_p_correct(theta, b, a_ref) for b in bloom_difficulties
+        irt_p_correct(theta, b, a_ref, c=c) for b in bloom_difficulties
     ) / len(bloom_difficulties)
 
     # Observed accuracy (falls back to theta-implied when no attempts recorded)
     observed = n_correct / n_attempted if n_attempted > 0 else theta_implied
 
     # Bayesian shrinkage weight
-    weight = n_attempted / (n_attempted + prior_strength)
+    weight = n_attempted / (n_attempted + eff_prior_strength)
 
     blended = weight * observed + (1.0 - weight) * theta_implied
     return max(SEED_PRIOR_MIN, min(SEED_PRIOR_MAX, blended))

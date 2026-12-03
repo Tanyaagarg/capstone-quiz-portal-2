@@ -5,6 +5,15 @@ import { saveQuizProgress, getQuizProgress } from '../config/redis';
 import { submitQuizAttempt } from '../services/quizService';
 import { AuthRequest } from '../middleware/auth';
 import path from 'path';
+import {
+  getTopicContext,
+  getStudentTopicMastery,
+  getPrerequisiteStatuses,
+  topicIdsToNames,
+  getTopicAttemptHistory,
+  attemptTime,
+  optionsOf
+} from '../services/tutorContextService';
 
 // Teacher: Create a Quiz
 export const createQuiz = async (req: AuthRequest, res: Response) => {
@@ -416,37 +425,143 @@ export const getAttemptEvaluations = async (req: any, res: any) => {
       return res.status(403).json({ error: 'Access denied.' });
     }
 
-    const topicPrereqs = await prisma.topicPrerequisite.findMany({
-      where: { topicId: attempt.quiz.topicId },
-      include: { prerequisite: true }
-    });
-    const prereqNames = topicPrereqs.map(p => p.prerequisite.name);
+    let storedEval: {
+      masteryProbability?: number;
+      prerequisiteGaps?: string[];
+      possibleGaps?: string[];
+      topicMasteries?: Record<string, number>;
+    } = {};
 
-    const evaluations: Record<string, string> = {};
-    const optionText = (q: { optionA: string; optionB: string; optionC: string; optionD: string }, letter?: string | null) =>
-      ({ A: q.optionA, B: q.optionB, C: q.optionC, D: q.optionD } as Record<string, string>)[letter || ''];
-    const questionsCount = attempt.responses.length || 1;
-    const scorePercent = Math.round(((attempt.score || 0) / questionsCount) * 100);
-    const masteryProb = scorePercent / 100;
-
-    for (const response of attempt.responses) {
-      const evalText = await AdaptiveService.getDetailedEvaluation({
-        userId: attempt.userId,
-        questionText: response.question.text,
-        selectedAnswer: response.selectedAnswer || 'None',
-        correctAnswer: response.question.correctAnswer,
-        selectedAnswerText: optionText(response.question, response.selectedAnswer),
-        correctAnswerText: optionText(response.question, response.question.correctAnswer),
-        isCorrect: response.selectedAnswer === response.question.correctAnswer,
-        currentTheta: attempt.user.theta,
-        masteryProbability: masteryProb,
-        topicId: attempt.quiz.topicId,
-        prerequisiteGaps: prereqNames
-      });
-      evaluations[response.questionId] = evalText;
+    if (attempt.evaluationJson) {
+      try {
+        storedEval = JSON.parse(attempt.evaluationJson);
+      } catch {
+        storedEval = {};
+      }
     }
 
-    return res.json({ evaluations });
+    if (typeof storedEval.masteryProbability !== 'number') {
+      try {
+        const freshEval = await AdaptiveService.evaluateQuiz({
+          userId: attempt.userId,
+          answers: attempt.responses.map(r => ({
+            questionId: r.questionId,
+            topicId: attempt.quiz.topicId,
+            isCorrect: r.selectedAnswer === r.question.correctAnswer,
+            timeSpent: r.timeSpent,
+            answerChanges: r.answerChanges,
+            irtA: r.question.irtA,
+            irtB: r.question.irtB,
+            irtC: r.question.irtC
+          }))
+        });
+        storedEval = {
+          masteryProbability: freshEval.masteryProbability,
+          prerequisiteGaps: freshEval.prerequisiteGaps,
+          possibleGaps: freshEval.possibleGaps,
+          topicMasteries: freshEval.topicMasteries
+        };
+      } catch {
+        const questionsCount = attempt.responses.length || 1;
+        storedEval = {
+          masteryProbability: (attempt.score || 0) / questionsCount,
+          prerequisiteGaps: []
+        };
+      }
+    }
+
+    // Cached tutor feedback from an earlier visit (LLM calls are slow).
+    const cached = (storedEval as any).tutorFeedback as
+      | { evaluations: Record<string, string>; sources: Record<string, any[]>; checkItems: Record<string, any> }
+      | undefined;
+    if (cached?.evaluations && Object.keys(cached.evaluations).length === attempt.responses.length) {
+      return res.json(cached);
+    }
+
+    const topicId = attempt.quiz.topicId;
+    const topicCtx = await getTopicContext(topicId);
+    const masteryByTopic = await getStudentTopicMastery(attempt.userId);
+
+    // Concept mastery for THIS topic: IRT per-topic mastery if the evaluator
+    // produced one, else the overall IRT mastery for the attempt.
+    const topicMasteries = storedEval.topicMasteries || {};
+    const overallMastery = storedEval.masteryProbability ?? 0.5;
+    const conceptMastery = typeof topicMasteries[topicId] === 'number' ? topicMasteries[topicId] : overallMastery;
+
+    // Knowledge-graph prerequisites with the student's own mastery of each,
+    // plus IRT-detected domain gaps (topic IDs → names).
+    const prerequisites = await getPrerequisiteStatuses(attempt.userId, topicId, masteryByTopic);
+    const irtGapNames = await topicIdsToNames([
+      ...(storedEval.prerequisiteGaps || []),
+      ...(storedEval.possibleGaps || [])
+    ].filter(id => id !== topicId));
+
+    // Past attempts on this topic + when this one was answered: the tutor uses
+    // them to avoid repeating an explanation that didn't help this student.
+    const topicHistory = await getTopicAttemptHistory(attempt.userId, topicId);
+    const attemptAt = attemptTime(attempt);
+
+    const evaluations: Record<string, string> = {};
+    const sources: Record<string, any[]> = {};
+    const checkItems: Record<string, any> = {};
+    let anyFallback = false;
+
+    const evaluateOne = async (response: typeof attempt.responses[number]) => {
+      const q = response.question;
+      const isCorrect = response.selectedAnswer === q.correctAnswer;
+      if (isCorrect) {
+        const opts = optionsOf(q);
+        const optText = opts[q.correctAnswer as keyof typeof opts];
+        const label = optText ? `${q.correctAnswer}) ${optText}` : q.correctAnswer;
+        evaluations[q.id] = `Correct — **${label}**. Solid grasp of this concept.`;
+        sources[q.id] = [];
+        return;
+      }
+      const result = await AdaptiveService.getDetailedEvaluation({
+        userId: attempt.userId,
+        questionText: q.text,
+        options: optionsOf(q),
+        selectedAnswer: response.selectedAnswer || 'None',
+        correctAnswer: q.correctAnswer,
+        isCorrect,
+        currentTheta: attempt.user.theta,
+        thetaSe: attempt.user.thetaSe,
+        masteryProbability: conceptMastery,
+        topicId,
+        topicName: topicCtx.topicName,
+        chapterName: topicCtx.chapterName,
+        prerequisites,
+        prerequisiteGaps: irtGapNames,
+        questionId: q.id,
+        attemptId: attempt.id,
+        attemptAt,
+        topicHistory
+      });
+      if (result.usedLlm === false) anyFallback = true;
+      evaluations[q.id] = result.text;
+      sources[q.id] = result.sources;
+      if (result.checkItem) checkItems[q.id] = result.checkItem;
+    };
+
+    // Wrong answers first (they matter most), two at a time — Ollama queues
+    // requests, so higher concurrency only adds timeouts.
+    const ordered = [...attempt.responses].sort((x, y) =>
+      Number(x.selectedAnswer === x.question.correctAnswer) - Number(y.selectedAnswer === y.question.correctAnswer)
+    );
+    const CONCURRENCY = 2;
+    for (let i = 0; i < ordered.length; i += CONCURRENCY) {
+      await Promise.all(ordered.slice(i, i + CONCURRENCY).map(evaluateOne));
+    }
+
+    const payload = { evaluations, sources, checkItems };
+    // Don't freeze offline fallback text into the attempt: the next visit
+    // should try the tutor again (the Python side caches what succeeded).
+    if (!anyFallback) await prisma.quizAttempt.update({
+      where: { id: attempt.id },
+      data: { evaluationJson: JSON.stringify({ ...storedEval, tutorFeedback: payload }) }
+    }).catch(err => console.warn('Could not cache tutor feedback:', err));
+
+    return res.json(payload);
   } catch (error) {
     console.error('Failed to get attempt evaluations:', error);
     return res.status(500).json({ error: 'Failed to retrieve evaluations.' });

@@ -1,0 +1,1049 @@
+{
+  "version": "chc_v1",
+  "created_at": "2026-12-02T17:27:13.264628+00:00",
+  "model_type": "3PL",
+  "c_fixed": 0.25,
+  "skip_policy": "wrong",
+  "n_students": 150,
+  "n_items": 98,
+  "n_iter": 26,
+  "converged": true,
+  "marginal_log_likelihood": -4566.095128,
+  "metadata": {
+    "source_csv": "irt_dataset_from_db_20261121_162743.csv",
+    "cv_2pl_vs_3pl": {
+      "heldout_ll_2pl": -4669.332,
+      "heldout_ll_3pl": -4662.177,
+      "delta_ll_3pl_minus_2pl": 7.155
+    },
+    "recovery_3pl_wrong": {
+      "a_r": [
+        0.7118,
+        0.5714,
+        0.8174
+      ],
+      "a_rmse": [
+        0.3467,
+        0.2891,
+        0.4056
+      ],
+      "a_bias": [
+        -0.1222,
+        -0.2165,
+        -0.0384
+      ],
+      "b_r": [
+        0.8294,
+        0.7309,
+        0.8957
+      ],
+      "b_rmse": [
+        0.2655,
+        0.2238,
+        0.3055
+      ],
+      "b_bias": [
+        0.0024,
+        -0.0707,
+        0.0791
+      ],
+      "theta_r": [
+        0.9444,
+        0.9296,
+        0.9568
+      ],
+      "theta_rmse": [
+        0.4213,
+        0.3756,
+        0.4649
+      ],
+      "theta_bias": [
+        -0.0559,
+        -0.1238,
+        0.0184
+      ]
+    }
+  },
+  "items": [
+    {
+      "question_id": "c6cf8958-6af8-42bb-81e0-aa8aabc009d3",
+      "a": 0.870055,
+      "b": 0.348956,
+      "c": 0.25,
+      "a_se": 0.210414,
+      "b_se": 0.280511,
+      "chapter": "Fluid Intelligence (Gf)",
+      "order_index": 1
+    },
+    {
+      "question_id": "84c7f6f5-ff5b-467f-be2e-f03d8bbb93b2",
+      "a": 1.362294,
+      "b": -0.204747,
+      "c": 0.25,
+      "a_se": 0.278571,
+      "b_se": 0.197756,
+      "chapter": "Fluid Intelligence (Gf)",
+      "order_index": 2
+    },
+    {
+      "question_id": "5738fc56-012a-4025-9112-fbe312a38c00",
+      "a": 1.463859,
+      "b": 0.005111,
+      "c": 0.25,
+      "a_se": 0.326041,
+      "b_se": 0.192417,
+      "chapter": "Fluid Intelligence (Gf)",
+      "order_index": 3
+    },
+    {
+      "question_id": "3c54d2d7-6d48-4053-ba30-92d302e6f2fe",
+      "a": 0.676307,
+      "b": -0.28679,
+      "c": 0.25,
+      "a_se": 0.175162,
+      "b_se": 0.343091,
+      "chapter": "Fluid Intelligence (Gf)",
+      "order_index": 4
+    },
+    {
+      "question_id": "70709249-2bac-4fb9-a516-d159f28286e2",
+      "a": 1.236876,
+      "b": 0.414705,
+      "c": 0.25,
+      "a_se": 0.294776,
+      "b_se": 0.217045,
+      "chapter": "Fluid Intelligence (Gf)",
+      "order_index": 5
+    },
+    {
+      "question_id": "6330896f-9869-4472-a0df-0e77dcea2a95",
+      "a": 1.342773,
+      "b": -0.033792,
+      "c": 0.25,
+      "a_se": 0.298591,
+      "b_se": 0.202972,
+      "chapter": "Fluid Intelligence (Gf)",
+      "order_index": 6
+    },
+    {
+      "question_id": "2ab2b4b2-4033-4a16-b925-74592d236b62",
+      "a": 1.929081,
+      "b": 0.373667,
+      "c": 0.25,
+      "a_se": 0.445534,
+      "b_se": 0.162059,
+      "chapter": "Fluid Intelligence (Gf)",
+      "order_index": 7
+    },
+    {
+      "question_id": "6086b19f-d1a3-4ada-b7a0-cebfc077c517",
+      "a": 1.209443,
+      "b": 0.210265,
+      "c": 0.25,
+      "a_se": 0.281606,
+      "b_se": 0.217257,
+      "chapter": "Fluid Intelligence (Gf)",
+      "order_index": 8
+    },
+    {
+      "question_id": "8b384a5b-ef40-417f-89ee-539cc9824444",
+      "a": 1.208124,
+      "b": 0.099874,
+      "c": 0.25,
+      "a_se": 0.278604,
+      "b_se": 0.219531,
+      "chapter": "Fluid Intelligence (Gf)",
+      "order_index": 9
+    },
+    {
+      "question_id": "0db782e3-1d0f-4e5a-a7a3-a57788331089",
+      "a": 0.777875,
+      "b": 1.156671,
+      "c": 0.25,
+      "a_se": 0.218817,
+      "b_se": 0.374348,
+      "chapter": "Fluid Intelligence (Gf)",
+      "order_index": 10
+    },
+    {
+      "question_id": "293f16f3-7e2c-4f34-9b40-c106d4acec34",
+      "a": 1.84837,
+      "b": 0.58675,
+      "c": 0.25,
+      "a_se": 0.425398,
+      "b_se": 0.167867,
+      "chapter": "Fluid Intelligence (Gf)",
+      "order_index": 11
+    },
+    {
+      "question_id": "38b5a127-79c7-4504-81cd-92f9a99c6bc7",
+      "a": 0.516422,
+      "b": 0.257213,
+      "c": 0.25,
+      "a_se": 0.148465,
+      "b_se": 0.430155,
+      "chapter": "Fluid Intelligence (Gf)",
+      "order_index": 12
+    },
+    {
+      "question_id": "34e37a7f-fb82-41ea-85f5-7d85ba557651",
+      "a": 0.531997,
+      "b": 1.252525,
+      "c": 0.25,
+      "a_se": 0.164745,
+      "b_se": 0.505262,
+      "chapter": "Fluid Intelligence (Gf)",
+      "order_index": 13
+    },
+    {
+      "question_id": "a1409130-924d-47dc-be84-3505e208b752",
+      "a": 0.47625,
+      "b": 0.806673,
+      "c": 0.25,
+      "a_se": 0.137046,
+      "b_se": 0.498045,
+      "chapter": "Fluid Intelligence (Gf)",
+      "order_index": 14
+    },
+    {
+      "question_id": "fcc44ed6-bfeb-4107-9b58-c1c4060cb20a",
+      "a": 1.916205,
+      "b": 0.759321,
+      "c": 0.25,
+      "a_se": 0.429124,
+      "b_se": 0.166477,
+      "chapter": "Fluid Intelligence (Gf)",
+      "order_index": 15
+    },
+    {
+      "question_id": "12ebd9c3-542b-4ccd-92e9-7c6becbec761",
+      "a": 1.333866,
+      "b": 0.100758,
+      "c": 0.25,
+      "a_se": 0.269151,
+      "b_se": 0.198446,
+      "chapter": "Fluid Intelligence (Gf)",
+      "order_index": 16
+    },
+    {
+      "question_id": "ba59a122-5db8-4212-a94a-a0a4d5035bbc",
+      "a": 1.064456,
+      "b": -0.069816,
+      "c": 0.25,
+      "a_se": 0.232709,
+      "b_se": 0.234033,
+      "chapter": "Fluid Intelligence (Gf)",
+      "order_index": 17
+    },
+    {
+      "question_id": "1da9516a-d64b-4664-81e3-b4ae9f7a6cf6",
+      "a": 1.523616,
+      "b": 0.730092,
+      "c": 0.25,
+      "a_se": 0.37526,
+      "b_se": 0.195831,
+      "chapter": "Fluid Intelligence (Gf)",
+      "order_index": 18
+    },
+    {
+      "question_id": "ac695d37-e651-4076-b275-d35a7927eded",
+      "a": 1.453104,
+      "b": 1.019263,
+      "c": 0.25,
+      "a_se": 0.390786,
+      "b_se": 0.218626,
+      "chapter": "Fluid Intelligence (Gf)",
+      "order_index": 19
+    },
+    {
+      "question_id": "2b87eee3-c3cd-481e-a4d5-b0229c75d122",
+      "a": 1.263822,
+      "b": 0.135958,
+      "c": 0.25,
+      "a_se": 0.277252,
+      "b_se": 0.208531,
+      "chapter": "Fluid Intelligence (Gf)",
+      "order_index": 20
+    },
+    {
+      "question_id": "b95bb081-655c-4948-8e16-734658125947",
+      "a": 1.080291,
+      "b": 0.201909,
+      "c": 0.25,
+      "a_se": 0.245087,
+      "b_se": 0.234475,
+      "chapter": "Visual Processing (Gv)",
+      "order_index": 21
+    },
+    {
+      "question_id": "33feb9d1-e8db-464d-b64a-ef036fae6369",
+      "a": 0.750567,
+      "b": 0.219605,
+      "c": 0.25,
+      "a_se": 0.195366,
+      "b_se": 0.312618,
+      "chapter": "Visual Processing (Gv)",
+      "order_index": 22
+    },
+    {
+      "question_id": "7c8a0bde-fe30-4c7c-878a-0fd586c69294",
+      "a": 1.148343,
+      "b": 0.807375,
+      "c": 0.25,
+      "a_se": 0.276132,
+      "b_se": 0.247407,
+      "chapter": "Visual Processing (Gv)",
+      "order_index": 23
+    },
+    {
+      "question_id": "594357de-426f-45ed-9cf3-376b3a2a566e",
+      "a": 1.22617,
+      "b": 0.329652,
+      "c": 0.25,
+      "a_se": 0.300943,
+      "b_se": 0.219107,
+      "chapter": "Visual Processing (Gv)",
+      "order_index": 24
+    },
+    {
+      "question_id": "7f0ba31c-b1e8-40a4-921f-8f60dea756da",
+      "a": 1.030226,
+      "b": -0.129837,
+      "c": 0.25,
+      "a_se": 0.248025,
+      "b_se": 0.247148,
+      "chapter": "Visual Processing (Gv)",
+      "order_index": 25
+    },
+    {
+      "question_id": "950c7f54-25bc-4fda-8962-0fa20634e63d",
+      "a": 0.657972,
+      "b": 0.643584,
+      "c": 0.25,
+      "a_se": 0.18623,
+      "b_se": 0.369976,
+      "chapter": "Visual Processing (Gv)",
+      "order_index": 26
+    },
+    {
+      "question_id": "f163f630-460c-4bc5-8e60-b885fa43d3d5",
+      "a": 1.395653,
+      "b": 0.624093,
+      "c": 0.25,
+      "a_se": 0.362079,
+      "b_se": 0.205233,
+      "chapter": "Visual Processing (Gv)",
+      "order_index": 27
+    },
+    {
+      "question_id": "f21dabd3-7d3d-4791-866e-195e7dfc7238",
+      "a": 1.263757,
+      "b": 1.624289,
+      "c": 0.25,
+      "a_se": 0.333979,
+      "b_se": 0.325428,
+      "chapter": "Visual Processing (Gv)",
+      "order_index": 28
+    },
+    {
+      "question_id": "69012944-3785-43c8-a8ae-fe56b047e4ee",
+      "a": 1.241647,
+      "b": 0.597073,
+      "c": 0.25,
+      "a_se": 0.29563,
+      "b_se": 0.221633,
+      "chapter": "Visual Processing (Gv)",
+      "order_index": 29
+    },
+    {
+      "question_id": "8a531e93-b9c6-42bf-a321-0c07ae41e0a0",
+      "a": 1.535864,
+      "b": 1.148194,
+      "c": 0.25,
+      "a_se": 0.539225,
+      "b_se": 0.217421,
+      "chapter": "Visual Processing (Gv)",
+      "order_index": 30
+    },
+    {
+      "question_id": "6db3618a-b052-4089-9765-2755d5c2d09d",
+      "a": 0.869265,
+      "b": 1.802908,
+      "c": 0.25,
+      "a_se": 0.254603,
+      "b_se": 0.448015,
+      "chapter": "Visual Processing (Gv)",
+      "order_index": 31
+    },
+    {
+      "question_id": "6e46ff82-75b2-4cb0-aaba-6f2f1c65a735",
+      "a": 1.060755,
+      "b": 0.802062,
+      "c": 0.25,
+      "a_se": 0.265529,
+      "b_se": 0.262679,
+      "chapter": "Visual Processing (Gv)",
+      "order_index": 32
+    },
+    {
+      "question_id": "f2fa36fb-c148-4dce-ae28-750011524787",
+      "a": 0.760252,
+      "b": 0.731084,
+      "c": 0.25,
+      "a_se": 0.197021,
+      "b_se": 0.336953,
+      "chapter": "Visual Processing (Gv)",
+      "order_index": 33
+    },
+    {
+      "question_id": "5fc55e56-7b38-4c3c-b0ee-21e14baed8c5",
+      "a": 0.764024,
+      "b": 0.186544,
+      "c": 0.25,
+      "a_se": 0.203811,
+      "b_se": 0.309261,
+      "chapter": "Visual Processing (Gv)",
+      "order_index": 34
+    },
+    {
+      "question_id": "31e93776-a827-45ad-a4dc-6ac9951027f1",
+      "a": 1.136278,
+      "b": 1.006873,
+      "c": 0.25,
+      "a_se": 0.273762,
+      "b_se": 0.266528,
+      "chapter": "Visual Processing (Gv)",
+      "order_index": 35
+    },
+    {
+      "question_id": "2e1f508e-e395-44c5-b723-725ad7f62dd8",
+      "a": 1.505579,
+      "b": 0.480018,
+      "c": 0.25,
+      "a_se": 0.390393,
+      "b_se": 0.192738,
+      "chapter": "Working Memory (Gwm)",
+      "order_index": 36
+    },
+    {
+      "question_id": "215c07ee-b140-459c-9203-1fc80f6f4f18",
+      "a": 1.189011,
+      "b": 0.560689,
+      "c": 0.25,
+      "a_se": 0.267051,
+      "b_se": 0.227696,
+      "chapter": "Working Memory (Gwm)",
+      "order_index": 37
+    },
+    {
+      "question_id": "4e15ee1a-13c4-4116-84cf-3274126ab3dd",
+      "a": 0.988431,
+      "b": 0.22193,
+      "c": 0.25,
+      "a_se": 0.229468,
+      "b_se": 0.250645,
+      "chapter": "Working Memory (Gwm)",
+      "order_index": 38
+    },
+    {
+      "question_id": "e71c6d05-740b-4ab5-812f-6dbd93d93526",
+      "a": 1.048685,
+      "b": 1.137297,
+      "c": 0.25,
+      "a_se": 0.281287,
+      "b_se": 0.295182,
+      "chapter": "Working Memory (Gwm)",
+      "order_index": 39
+    },
+    {
+      "question_id": "b9664c33-0ead-418e-a3fa-b73995d5c098",
+      "a": 0.987884,
+      "b": 0.57582,
+      "c": 0.25,
+      "a_se": 0.247455,
+      "b_se": 0.263548,
+      "chapter": "Working Memory (Gwm)",
+      "order_index": 40
+    },
+    {
+      "question_id": "19b6000c-941d-4dd4-8138-46cb7b5edfb8",
+      "a": 1.583529,
+      "b": -0.003845,
+      "c": 0.25,
+      "a_se": 0.346689,
+      "b_se": 0.181988,
+      "chapter": "Logical Reasoning",
+      "order_index": 41
+    },
+    {
+      "question_id": "db80430a-b268-4821-ada3-bf37f247108a",
+      "a": 2.23835,
+      "b": -0.057526,
+      "c": 0.25,
+      "a_se": 0.54562,
+      "b_se": 0.153223,
+      "chapter": "Logical Reasoning",
+      "order_index": 42
+    },
+    {
+      "question_id": "5883aa0e-e50f-41fe-bdf8-1204fb5266b0",
+      "a": 1.489834,
+      "b": -0.282577,
+      "c": 0.25,
+      "a_se": 0.314664,
+      "b_se": 0.189867,
+      "chapter": "Logical Reasoning",
+      "order_index": 43
+    },
+    {
+      "question_id": "ad769fc8-8b85-4bc3-b4b6-311a343ce140",
+      "a": 1.061263,
+      "b": 0.212073,
+      "c": 0.25,
+      "a_se": 0.242252,
+      "b_se": 0.238545,
+      "chapter": "Logical Reasoning",
+      "order_index": 44
+    },
+    {
+      "question_id": "c155206e-ea11-4007-b0e0-7f843ab42837",
+      "a": 0.840264,
+      "b": 0.304396,
+      "c": 0.25,
+      "a_se": 0.215101,
+      "b_se": 0.288421,
+      "chapter": "Logical Reasoning",
+      "order_index": 45
+    },
+    {
+      "question_id": "414fb4b8-6d45-4178-8672-bb27e68e5421",
+      "a": 1.48235,
+      "b": 0.193364,
+      "c": 0.25,
+      "a_se": 0.342234,
+      "b_se": 0.191077,
+      "chapter": "Logical Reasoning",
+      "order_index": 46
+    },
+    {
+      "question_id": "2e6b8d51-b0e4-45cc-982c-9c2f0dee3293",
+      "a": 0.874694,
+      "b": 0.794046,
+      "c": 0.25,
+      "a_se": 0.271403,
+      "b_se": 0.302562,
+      "chapter": "Logical Reasoning",
+      "order_index": 47
+    },
+    {
+      "question_id": "80f98c60-c351-4a9d-9713-e60dad8807f5",
+      "a": 1.065013,
+      "b": 0.352184,
+      "c": 0.25,
+      "a_se": 0.250517,
+      "b_se": 0.24053,
+      "chapter": "Logical Reasoning",
+      "order_index": 48
+    },
+    {
+      "question_id": "b06bcbaf-d27d-4d01-9bac-50c9d4e951be",
+      "a": 1.905683,
+      "b": 1.043035,
+      "c": 0.25,
+      "a_se": 0.515843,
+      "b_se": 0.178941,
+      "chapter": "Logical Reasoning",
+      "order_index": 49
+    },
+    {
+      "question_id": "a4c4d8f4-c238-4c4e-868a-a4a5ee229adf",
+      "a": 1.385815,
+      "b": 0.604725,
+      "c": 0.25,
+      "a_se": 0.318497,
+      "b_se": 0.204829,
+      "chapter": "Logical Reasoning",
+      "order_index": 50
+    },
+    {
+      "question_id": "q_001",
+      "a": 1.44,
+      "b": -0.83,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Electricity",
+      "order_index": 1
+    },
+    {
+      "question_id": "q_002",
+      "a": 1.46,
+      "b": 0.33,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Electricity",
+      "order_index": 2
+    },
+    {
+      "question_id": "q_003",
+      "a": 1.49,
+      "b": 1.62,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Electricity",
+      "order_index": 3
+    },
+    {
+      "question_id": "q_004",
+      "a": 1.73,
+      "b": -0.82,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Electricity",
+      "order_index": 4
+    },
+    {
+      "question_id": "q_005",
+      "a": 1.26,
+      "b": -0.05,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Electricity",
+      "order_index": 5
+    },
+    {
+      "question_id": "q_006",
+      "a": 1.24,
+      "b": 0.97,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Electricity",
+      "order_index": 6
+    },
+    {
+      "question_id": "q_007",
+      "a": 1.53,
+      "b": -1.79,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Electricity",
+      "order_index": 7
+    },
+    {
+      "question_id": "q_008",
+      "a": 1.0,
+      "b": -0.12,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Electricity",
+      "order_index": 8
+    },
+    {
+      "question_id": "q_009",
+      "a": 1.62,
+      "b": 1.8,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Electricity",
+      "order_index": 9
+    },
+    {
+      "question_id": "q_010",
+      "a": 1.79,
+      "b": -1.03,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Electricity",
+      "order_index": 10
+    },
+    {
+      "question_id": "q_011",
+      "a": 0.88,
+      "b": 0.41,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Electricity",
+      "order_index": 11
+    },
+    {
+      "question_id": "q_012",
+      "a": 1.06,
+      "b": 1.35,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Electricity",
+      "order_index": 12
+    },
+    {
+      "question_id": "q_013",
+      "a": 0.97,
+      "b": -1.83,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Magnetic Effects",
+      "order_index": 13
+    },
+    {
+      "question_id": "q_014",
+      "a": 1.7,
+      "b": -0.07,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Magnetic Effects",
+      "order_index": 14
+    },
+    {
+      "question_id": "q_015",
+      "a": 1.23,
+      "b": 2.0,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Magnetic Effects",
+      "order_index": 15
+    },
+    {
+      "question_id": "q_016",
+      "a": 0.91,
+      "b": -1.94,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Magnetic Effects",
+      "order_index": 16
+    },
+    {
+      "question_id": "q_017",
+      "a": 1.55,
+      "b": 0.29,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Magnetic Effects",
+      "order_index": 17
+    },
+    {
+      "question_id": "q_018",
+      "a": 1.26,
+      "b": 1.47,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Magnetic Effects",
+      "order_index": 18
+    },
+    {
+      "question_id": "q_019",
+      "a": 1.97,
+      "b": -0.97,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Magnetic Effects",
+      "order_index": 19
+    },
+    {
+      "question_id": "q_020",
+      "a": 1.62,
+      "b": 0.04,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Magnetic Effects",
+      "order_index": 20
+    },
+    {
+      "question_id": "q_021",
+      "a": 0.93,
+      "b": 1.27,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Magnetic Effects",
+      "order_index": 21
+    },
+    {
+      "question_id": "q_022",
+      "a": 1.94,
+      "b": -0.95,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Magnetic Effects",
+      "order_index": 22
+    },
+    {
+      "question_id": "q_023",
+      "a": 1.41,
+      "b": -0.39,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Magnetic Effects",
+      "order_index": 23
+    },
+    {
+      "question_id": "q_024",
+      "a": 1.81,
+      "b": 1.36,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Magnetic Effects",
+      "order_index": 24
+    },
+    {
+      "question_id": "q_025",
+      "a": 1.25,
+      "b": -1.81,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Light & Optics",
+      "order_index": 25
+    },
+    {
+      "question_id": "q_026",
+      "a": 1.52,
+      "b": -0.01,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Light & Optics",
+      "order_index": 26
+    },
+    {
+      "question_id": "q_027",
+      "a": 1.85,
+      "b": 1.78,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Light & Optics",
+      "order_index": 27
+    },
+    {
+      "question_id": "q_028",
+      "a": 0.87,
+      "b": -0.95,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Light & Optics",
+      "order_index": 28
+    },
+    {
+      "question_id": "q_029",
+      "a": 1.68,
+      "b": 0.32,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Light & Optics",
+      "order_index": 29
+    },
+    {
+      "question_id": "q_030",
+      "a": 0.95,
+      "b": 1.32,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Light & Optics",
+      "order_index": 30
+    },
+    {
+      "question_id": "q_031",
+      "a": 1.12,
+      "b": -0.95,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Light & Optics",
+      "order_index": 31
+    },
+    {
+      "question_id": "q_032",
+      "a": 1.91,
+      "b": 0.26,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Light & Optics",
+      "order_index": 32
+    },
+    {
+      "question_id": "q_033",
+      "a": 1.66,
+      "b": 1.22,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Light & Optics",
+      "order_index": 33
+    },
+    {
+      "question_id": "q_034",
+      "a": 1.33,
+      "b": -1.38,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Light & Optics",
+      "order_index": 34
+    },
+    {
+      "question_id": "q_035",
+      "a": 1.07,
+      "b": -0.16,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Light & Optics",
+      "order_index": 35
+    },
+    {
+      "question_id": "q_036",
+      "a": 1.51,
+      "b": 0.71,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Light & Optics",
+      "order_index": 36
+    },
+    {
+      "question_id": "q_037",
+      "a": 1.07,
+      "b": -0.91,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Fluid Intelligence (Gf)",
+      "order_index": 37
+    },
+    {
+      "question_id": "q_038",
+      "a": 1.42,
+      "b": -0.22,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Fluid Intelligence (Gf)",
+      "order_index": 38
+    },
+    {
+      "question_id": "q_039",
+      "a": 1.45,
+      "b": 1.64,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Fluid Intelligence (Gf)",
+      "order_index": 39
+    },
+    {
+      "question_id": "q_040",
+      "a": 1.09,
+      "b": -1.43,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Fluid Intelligence (Gf)",
+      "order_index": 40
+    },
+    {
+      "question_id": "q_041",
+      "a": 0.91,
+      "b": 0.16,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Fluid Intelligence (Gf)",
+      "order_index": 41
+    },
+    {
+      "question_id": "q_042",
+      "a": 1.29,
+      "b": 1.82,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Fluid Intelligence (Gf)",
+      "order_index": 42
+    },
+    {
+      "question_id": "q_043",
+      "a": 0.87,
+      "b": -1.13,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Fluid Intelligence (Gf)",
+      "order_index": 43
+    },
+    {
+      "question_id": "q_044",
+      "a": 1.03,
+      "b": 0.04,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Fluid Intelligence (Gf)",
+      "order_index": 44
+    },
+    {
+      "question_id": "q_045",
+      "a": 1.02,
+      "b": 1.3,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Fluid Intelligence (Gf)",
+      "order_index": 45
+    },
+    {
+      "question_id": "q_046",
+      "a": 1.77,
+      "b": -0.97,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Fluid Intelligence (Gf)",
+      "order_index": 46
+    },
+    {
+      "question_id": "q_047",
+      "a": 1.58,
+      "b": 0.04,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Fluid Intelligence (Gf)",
+      "order_index": 47
+    },
+    {
+      "question_id": "q_048",
+      "a": 1.91,
+      "b": 1.8,
+      "c": 0.25,
+      "a_se": 0.1,
+      "b_se": 0.1,
+      "chapter": "Fluid Intelligence (Gf)",
+      "order_index": 48
+    }
+  ]
+}

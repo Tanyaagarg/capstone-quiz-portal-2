@@ -22,6 +22,7 @@ model User {
   workingMemory   String           @default("Average")
   processingSpeed String           @default("Average")
   theta           Float            @default(0.0)
+  thetaSe         Float            @default(1.0)
   learnedTopics   String           @default("[]")
   xp              Int              @default(0)
   iqScore         Float            @default(100.0)
@@ -103,9 +104,14 @@ model Question {
   optionC       String
   optionD       String
   correctAnswer String             // "A" | "B" | "C" | "D"
-  imageUrl      String?
-  difficulty    String             // "EASY" | "MEDIUM" | "HARD"
-  responses     QuestionResponse[]
+  imageUrl       String?
+  difficulty     String             // "EASY" | "MEDIUM" | "HARD"
+  irtA           Float?
+  irtB           Float?
+  irtC           Float?
+  explanation    String?
+  bankQuestionId String?
+  responses      QuestionResponse[]
   createdAt     DateTime           @default(now())
   updatedAt     DateTime           @updatedAt
 }
@@ -119,9 +125,10 @@ model QuizAttempt {
   startedAt   DateTime           @default(now())
   submittedAt DateTime?
   timeSpent   Int?               // Time spent in seconds
-  score       Float?
-  status      String             @default("IN_PROGRESS") // "IN_PROGRESS" | "COMPLETED"
-  responses   QuestionResponse[]
+  score          Float?
+  status         String             @default("IN_PROGRESS") // "IN_PROGRESS" | "COMPLETED"
+  evaluationJson String?            // Stored AdaptiveUpdate JSON from Python ML
+  responses      QuestionResponse[]
   createdAt   DateTime           @default(now())
   updatedAt   DateTime           @updatedAt
 }

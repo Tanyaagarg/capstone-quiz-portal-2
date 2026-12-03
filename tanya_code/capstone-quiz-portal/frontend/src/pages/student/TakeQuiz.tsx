@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import ReactMarkdown from 'react-markdown';
 import client from '../../api/client';
 
 interface Question {
@@ -19,6 +20,7 @@ interface QuizData {
   description: string;
   duration: number; // in seconds
   questions: Question[];
+  topicId?: string;
   topic: {
     name: string;
     chapter: { name: string };
@@ -52,6 +54,8 @@ export const TakeQuiz: React.FC = () => {
   const [aiHintText, setAiHintText] = useState('');
   const [aiLoading, setAiLoading] = useState(false);
   const [aiSources, setAiSources] = useState<any[]>([]);
+  // Hints escalate per question: 1 = nudge, 2 = formula + first step, 3 = walk-through.
+  const [hintLevels, setHintLevels] = useState<Record<string, number>>({});
 
   const questionTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -214,10 +218,17 @@ export const TakeQuiz: React.FC = () => {
   const handleTriggerAiHint = async () => {
     setShowAiDrawer(true);
     setAiLoading(true);
+    const level = Math.min(3, (hintLevels[currentQ.id] || 0) + 1);
+    setHintLevels(prev => ({ ...prev, [currentQ.id]: level }));
     try {
       const res = await client.post('/ai/ask', {
-        message: `I need a hint for this Physics question: ${currentQ.text}`,
-        topicId: quiz.topic?.chapter?.name || 'Physics',
+        message: level === 1
+          ? `I need a hint for this question: ${currentQ.text}`
+          : `I'm still stuck on this question, can I have another hint? ${currentQ.text}`,
+        mode: 'hint',
+        hintLevel: level,
+        questionId: currentQ.id,
+        topicId: quiz.topicId,
         questionText: currentQ.text
       });
       setAiHintText(res.data.aiMessage.message);
@@ -288,7 +299,7 @@ export const TakeQuiz: React.FC = () => {
           </button>
 
           <button onClick={handleTriggerAiHint} className="btn btn-primary" style={{ fontSize: '13px' }}>
-            Socratic AI Hint
+            🤖 {(hintLevels[currentQ.id] || 0) === 0 ? 'Socratic AI Hint' : (hintLevels[currentQ.id] || 0) < 3 ? 'Another Hint' : 'Show Hint Again'}
           </button>
         </div>
       </header>
@@ -515,7 +526,7 @@ export const TakeQuiz: React.FC = () => {
             ) : (
               <div>
                 <div style={{ background: 'var(--color-primary-light)', border: '1px solid var(--color-primary)', borderRadius: '16px', padding: '20px', fontSize: '14.5px', color: 'var(--color-text-dark)', lineHeight: 1.6, marginBottom: '24px', boxShadow: 'var(--shadow-sm)' }}>
-                  {aiHintText}
+                  <ReactMarkdown>{aiHintText}</ReactMarkdown>
                 </div>
 
                 {aiSources.length > 0 && (

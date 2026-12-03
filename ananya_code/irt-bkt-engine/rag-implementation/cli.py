@@ -7,11 +7,8 @@ import sys
 from typing import Optional, Sequence
 
 from rag.models import TutoringContext
-from rag.vector_store import ingest, retrieve, clear_collection
-from rag.embedder import embed_chunks
-from rag.chunker import chunk_concept_content
+from rag.vector_store import retrieve
 from rag.tutor import generate_tutoring_response
-from data.seed_content import get_seed_content
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Synapse RAG Engine CLI")
@@ -20,7 +17,7 @@ def build_parser() -> argparse.ArgumentParser:
     group.add_argument(
         "--ingest", 
         action="store_true", 
-        help="Clear vector store and ingest synthetic textbook data"
+        help="Rebuild the vector store from NCERT PDFs + learning material"
     )
     group.add_argument(
         "--retrieve", 
@@ -36,20 +33,10 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 def do_ingest():
-    print("Clearing existing Chroma collection...")
-    clear_collection()
-    
-    print("Loading synthetic seed content...")
-    contents = get_seed_content()
-    
-    print(f"Chunking and embedding {len(contents)} concepts...")
-    for content in contents:
-        chunks = chunk_concept_content(content)
-        embedded_chunks = embed_chunks(chunks)
-        ingest(embedded_chunks)
-        print(f"  Ingested '{content.concept_name}' ({len(chunks)} chunks)")
-        
-    print("Ingestion complete.")
+    from rag.ingestion import rebuild_index
+    print("Rebuilding index from NCERT PDFs + learning material...")
+    result = rebuild_index(verbose=True)
+    print(f"Ingestion complete: {result['chunks_ingested']} chunks.")
 
 def do_retrieve(concept_id: str):
     print(f"Retrieving chunks for concept_id: {concept_id}...")

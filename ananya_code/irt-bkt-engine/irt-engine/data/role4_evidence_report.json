@@ -1,0 +1,23 @@
+{
+  "a_recovery_r": {
+    "kmeans_segregation": 0.6269,
+    "mml_3pl": 0.7118
+  },
+  "mixture_irt_bic": {
+    "1_class": {
+      "marginal_ll": -4566.1,
+      "n_params": 100,
+      "bic": 10024.46
+    },
+    "2_class": {
+      "marginal_ll": -4434.17,
+      "n_params": 201,
+      "bic": 10661.8
+    },
+    "3_class": {
+      "marginal_ll": -4396.86,
+      "n_params": 302,
+      "bic": 11488.36
+    }
+  }
+}

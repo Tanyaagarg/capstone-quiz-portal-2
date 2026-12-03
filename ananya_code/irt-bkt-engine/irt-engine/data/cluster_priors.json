@@ -1,0 +1,49 @@
+{
+  "k": 2,
+  "silhouette": 0.4174,
+  "bootstrap_ari_mean": 0.8718,
+  "scaler_mean": [
+    99.747578,
+    49.932424,
+    50.278255,
+    49.75136
+  ],
+  "scaler_scale": [
+    13.65681,
+    11.041257,
+    11.704785,
+    9.899963
+  ],
+  "feature_names": [
+    "iqScore",
+    "workingMemory",
+    "processingSpeed",
+    "readingSpeed"
+  ],
+  "clusters": [
+    {
+      "cluster_id": 0,
+      "n_students": 78,
+      "mu": 0.610348,
+      "sd": 0.817778,
+      "centroid_scaled": [
+        0.739754,
+        0.705712,
+        0.698314,
+        0.652109
+      ]
+    },
+    {
+      "cluster_id": 1,
+      "n_students": 72,
+      "mu": -0.716402,
+      "sd": 0.691763,
+      "centroid_scaled": [
+        -0.8014,
+        -0.764522,
+        -0.756507,
+        -0.706451
+      ]
+    }
+  ]
+}

@@ -18,7 +18,7 @@ _irt_bkt_root= _bkt_engine.parent         # irt-bkt-engine/
 _irt_engine  = _irt_bkt_root / "irt-engine"
 _rag_impl    = _irt_bkt_root / "rag-implementation"
 
-for _p in [str(_bkt_engine), str(_irt_engine), str(_rag_impl)]:
+for _p in [str(_irt_bkt_root), str(_bkt_engine), str(_irt_engine), str(_rag_impl)]:
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
@@ -27,7 +27,7 @@ import json
 from fastapi import FastAPI, HTTPException
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
-from typing import List, Dict, Any
+from typing import List, Dict, Any, Optional
 
 from examples.mock_orchestrator import BKTOrchestrator, IRTItemBank, IRTStudentProfile, ConceptIRTInfo, PracticeQuestion
 from irt.theta import estimate_theta, AnswerRecord, QuestionIRTParameters
@@ -36,6 +36,7 @@ from irt.bloom_mapper import difficulty_for
 
 from integration.orchestrator import RAGOrchestrator
 from data.seed_questions import get_tagged_questions
+from adaptive_service import AnswerInput, load_default_evaluator
 
 app = FastAPI(title="BKT & IRT Interactive Quiz Engine")
 
@@ -61,6 +62,18 @@ try:
 except Exception as e:
     print(f"Error loading {CONCEPTS_FILE}: {e}")
 
+# Also load Prisma Topic UUID -> Topic.name so RAG prompts get human-readable names
+_prisma_db = _irt_bkt_root.parent.parent / "tanya_code" / "capstone-quiz-portal" / "backend" / "prisma" / "dev.db"
+if _prisma_db.exists():
+    try:
+        import sqlite3
+        _conn = sqlite3.connect(str(_prisma_db))
+        for _tid, _tname in _conn.execute("SELECT id, name FROM Topic"):
+            concept_name_map[_tid] = _tname
+        _conn.close()
+    except Exception as _e:
+        print(f"Warning: could not load Topic names from dev.db: {_e}")
+
 # Update questions with misconception tags
 try:
     tagged_questions = get_tagged_questions()
@@ -79,6 +92,9 @@ for q in questions_data:
     items[q["id"]] = (1.0, b)  # default discrimination a=1.0
 
 item_bank = IRTItemBank(items=items)
+adaptive_evaluator = load_default_evaluator(
+    extra_items={qid: (a, b, 0.25) for qid, (a, b) in items.items()}
+)
 
 @app.get("/api/quiz")
 def get_quiz():
@@ -284,22 +300,55 @@ class AdaptiveAnswerSubmit(BaseModel):
     time_spent: int = 0
     answer_changes: int = 0
     selected_option: str = ""
+    irt_a: Optional[float] = None
+    irt_b: Optional[float] = None
+    irt_c: Optional[float] = None
 
 class QuizEvaluationRequest(BaseModel):
     user_id: str
     current_theta: float = 0.0
+    current_theta_se: float = 1.0
     answers: List[AdaptiveAnswerSubmit]
 
+class PrerequisiteIn(BaseModel):
+    name: str
+    mastery: Optional[float] = None   # 0–1; None = never assessed
+
+
+class ChatTurnIn(BaseModel):
+    role: str        # "user" | "assistant"
+    content: str
+
+
+class TopicAttemptIn(BaseModel):
+    attempt_id: str
+    at: float                  # epoch seconds the attempt was submitted
+    correct: int
+    total: int
+
+
 class GroundedExplainRequest(BaseModel):
+    """Hint (mid-quiz) or chat request for the RAG tutor."""
     user_id: str
-    topic_id: str
-    question_text: str
+    topic_id: str = ""
+    topic_name: str = ""
+    chapter_name: str = ""
+    question_text: str = ""
+    options: Dict[str, str] = {}
+    correct_answer: str = ""          # used privately to keep hints accurate; never revealed
     user_query: str = ""
+    mode: str = "chat"                # "chat" | "hint"
+    hint_level: int = 1
     current_theta: float = 0.0
+    theta_se: Optional[float] = None
     mastery_probability: float = 0.5
-    prerequisite_gaps: list[str] = []
+    prerequisites: List[PrerequisiteIn] = []
+    prerequisite_gaps: List[str] = []  # legacy: names only
+    history: List[ChatTurnIn] = []
+
 
 class EvaluateAnswerRequest(BaseModel):
+    """Post-answer feedback request for the RAG tutor."""
     user_id: str
     question_text: str
     selected_answer: str
@@ -308,165 +357,150 @@ class EvaluateAnswerRequest(BaseModel):
     current_theta: float
     mastery_probability: float
     topic_id: str = "generic"
-    prerequisite_gaps: list[str] = []
+    topic_name: str = ""
+    chapter_name: str = ""
+    options: Dict[str, str] = {}
+    question_id: str = ""
+    theta_se: Optional[float] = None
+    misconception_tag: Optional[str] = None
+    prerequisites: List[PrerequisiteIn] = []
+    prerequisite_gaps: List[str] = []  # legacy: names only
+    # Approach history: which attempt this answer belongs to, when it was
+    # answered, and the student's past attempts on this topic.
+    attempt_id: str = ""
+    attempt_at: Optional[float] = None
+    topic_history: List[TopicAttemptIn] = []
 
 @app.post("/api/v1/adaptive/evaluate")
 def api_adaptive_evaluate(req: QuizEvaluationRequest):
     """
-    Called by the Node.js backend after each quiz submission.
-    Runs 2PL IRT theta adjustment and BKT mastery probability calculation.
+    Called by the Node.js backend after each quiz or attempt submission.
+    Runs 3PL EAP theta estimation (centered on current_theta) and
+    per-domain IRT mastery P(theta >= cut_score | responses).
     """
-    if not req.answers:
-        return {
-            "user_id": req.user_id,
-            "new_theta": req.current_theta,
-            "mastery_probability": 0.5,
-            "mastery_status": "NEEDS_REVISION",
-            "prerequisite_gaps": []
-        }
-        
-    responses = []
-    irt_params = []
-    
-    for ans in req.answers:
-        responses.append(AnswerRecord(ans.question_id, ans.is_correct))
-        p = item_bank.get(ans.question_id)
-        if p:
-            irt_params.append(QuestionIRTParameters(ans.question_id, p[0], p[1]))
-        else:
-            irt_params.append(QuestionIRTParameters(ans.question_id, 1.0, 0.0))
-            
-    # Calculate IRT
-    try:
-        theta_result = estimate_theta(responses, irt_params)
-        new_theta = theta_result.theta
-    except Exception as e:
-        print(f"Theta estimation error: {e}")
-        # fallback to heuristic if perfectly correct/incorrect
-        corrects = sum([1 for r in responses if r.is_correct])
-        delta = corrects * 0.15 - (len(responses) - corrects) * 0.1
-        new_theta = max(-3.0, min(3.0, req.current_theta + delta))
-        
-    # Use a basic heuristic for mastery initialization to avoid broken imports
-    mastery_prob = 0.0
-    topics = list(set([a.topic_id for a in req.answers]))
-    for topic_id in topics:
-        topic_answers = [a for a in req.answers if a.topic_id == topic_id]
-        n_attempted = len(topic_answers)
-        n_correct = sum(1 for a in topic_answers if a.is_correct)
-        
-        # Simple heuristic: accuracy blended with theta
-        accuracy = n_correct / n_attempted if n_attempted > 0 else 0.5
-        topic_p_l0 = max(0.1, min(0.95, (accuracy * 0.7) + (new_theta * 0.1)))
-        
-        mastery_prob = max(mastery_prob, topic_p_l0) # Just take max or average
-        
-    # Prerequisite gaps heuristic (simplified)
-    prereq_gaps = []
-    if mastery_prob < 0.5:
-        prereq_gaps.append("prerequisite_concept_placeholder")
-    
+    answers = [
+        AnswerInput(
+            question_id=ans.question_id,
+            topic_id=ans.topic_id,
+            is_correct=ans.is_correct,
+            time_spent=ans.time_spent,
+            answer_changes=ans.answer_changes,
+            irt_a=ans.irt_a,
+            irt_b=ans.irt_b,
+            irt_c=ans.irt_c,
+        )
+        for ans in req.answers
+    ]
+    return adaptive_evaluator.evaluate(
+        user_id=req.user_id,
+        current_theta=req.current_theta,
+        answers=answers,
+        current_theta_se=req.current_theta_se,
+    ).to_dict()
+
+from rag.pipeline import tutor as rag_tutor, prerequisite_statuses
+from rag.models import ChatMessage
+
+
+def _topic_name(topic_id: str, topic_name: str) -> str:
+    """Prefer the portal's topic name; fall back to legacy concept-id lookups."""
+    if topic_name:
+        return topic_name
+    if topic_id and topic_id != "generic" and not (len(topic_id) == 36 and topic_id.count("-") == 4):
+        return concept_name_map.get(topic_id, topic_id)
+    return ""
+
+
+def _stable_topic_id(topic_id: str) -> str:
+    """Portal topic UUIDs are stable keys for approach history; 'generic' is not."""
+    return topic_id if topic_id and topic_id != "generic" else ""
+
+
+def _response_payload(resp) -> Dict[str, Any]:
     return {
-        "user_id": req.user_id,
-        "new_theta": round(new_theta, 3),
-        "mastery_probability": round(mastery_prob, 3),
-        "mastery_status": "MASTERED" if mastery_prob >= 0.80 else "NEEDS_REVISION",
-        "prerequisite_gaps": prereq_gaps
+        "sources": resp.sources,
+        "profile": resp.profile,
+        "check_item": resp.check_item,
+        "used_llm": resp.used_llm,
+        "approach": resp.approach,
+        "cached": resp.cached,
     }
 
-from rag.tutor import generate_tutoring_response
-from rag.models import TutoringContext
-from rag.vector_store import retrieve
 
 @app.post("/api/v1/tutor/grounded-explain")
 def api_grounded_explain(req: GroundedExplainRequest):
     """
-    Called by the Node.js backend for RAG-grounded AI tutor hints.
-    Returns Socratic hint with NCERT textbook citations.
+    Called by the Node.js backend for hints (mode="hint") and tutor chat
+    (mode="chat"). Personalised by theta, concept mastery and prerequisite
+    gaps; grounded in course material + NCERT with citations.
     """
+    mode = req.mode if req.mode in ("hint", "chat") else "chat"
     try:
-        import re
-        theta = req.current_theta
-        mastery = req.mastery_probability
-        
-        theta_match = re.search(r'θ=([\-\d\.]+)', req.user_query)
-        if theta_match:
-            theta = float(theta_match.group(1))
-            
-        mastery_match = re.search(r'mastery=([\d\.]+)%', req.user_query)
-        if mastery_match:
-            mastery = float(mastery_match.group(1)) / 100.0
-
-        student_query = req.user_query if req.user_query else req.question_text
-
-        retrieved = retrieve(concept_id=req.topic_id, query=req.question_text, top_k=2)
-        sources = [
-            {"title": f"Source: {rc.chunk.source}", "excerpt": rc.chunk.text, "page": f"Part {rc.chunk.chunk_index+1}"}
-            for rc in retrieved
-        ]
-        
-        # We can just build a basic context and call the tutor model
-        context = TutoringContext(
-            concept_id=req.topic_id,
-            concept_name=concept_name_map.get(req.topic_id, req.topic_id),
-            theta=theta,
-            mastery_probability=mastery,
-            student_answer=student_query,
-            correct_answer="N/A",
-            misconception_tag=None,
-            retrieved_chunks=retrieved,
-            prerequisite_gaps=req.prerequisite_gaps
+        resp = rag_tutor(
+            mode=mode,
+            topic_name=_topic_name(req.topic_id, req.topic_name),
+            chapter_name=req.chapter_name,
+            question_text=req.question_text,
+            options=req.options,
+            correct_answer=req.correct_answer,
+            user_query=req.user_query or ("" if mode == "hint" else req.question_text),
+            hint_level=req.hint_level,
+            theta=req.current_theta,
+            theta_se=req.theta_se,
+            mastery_probability=req.mastery_probability,
+            prerequisites=prerequisite_statuses([p.dict() for p in req.prerequisites]),
+            prerequisite_gaps=req.prerequisite_gaps,
+            history=[ChatMessage(h.role, h.content) for h in req.history],
+            student_id=req.user_id,
+            topic_id=_stable_topic_id(req.topic_id),
         )
-        tutor_resp = generate_tutoring_response(context)
-        
-        return {
-            "hint": tutor_resp.response_text,
-            "sources": sources
-        }
+        return {"hint": resp.response_text, **_response_payload(resp)}
     except Exception as e:
         print(f"RAG tutor error: {e}")
         return {
-            "hint": f"Recall the core Physics principle behind: {req.question_text[:60]}...",
-            "sources": []
+            "hint": "I couldn't reach the study material just now. Re-read the question and "
+                    "identify which law or formula it is testing.",
+            "sources": [],
         }
+
 
 @app.post("/api/v1/tutor/evaluate-answer")
 def api_evaluate_answer(req: EvaluateAnswerRequest):
     """
-    Called by the Node.js backend to provide personalized 
-    feedback on a student's answer based on their IRT theta and BKT mastery.
-    Uses local Ollama via RAG tutor to generate dynamic, contextual explanations.
+    Called by the Node.js backend for personalised feedback on one answered
+    question (quiz review).
     """
     try:
-        # Assuming topic_id is part of the context or we just use a generic search
-        retrieved = retrieve(concept_id=req.topic_id, query=req.question_text, top_k=1)
-        
-        context = TutoringContext(
-            concept_id=req.topic_id,
-            concept_name=concept_name_map.get(req.topic_id, req.topic_id),
-            theta=req.current_theta,
-            mastery_probability=req.mastery_probability,
+        resp = rag_tutor(
+            mode="feedback",
+            topic_name=_topic_name(req.topic_id, req.topic_name),
+            chapter_name=req.chapter_name,
+            question_id=req.question_id,
+            question_text=req.question_text,
+            options=req.options,
             student_answer=req.selected_answer,
             correct_answer=req.correct_answer,
-            misconception_tag=None,
-            retrieved_chunks=retrieved,
-            prerequisite_gaps=req.prerequisite_gaps
+            is_correct=req.is_correct,
+            misconception_tag=req.misconception_tag,
+            theta=req.current_theta,
+            theta_se=req.theta_se,
+            mastery_probability=req.mastery_probability,
+            prerequisites=prerequisite_statuses([p.dict() for p in req.prerequisites]),
+            prerequisite_gaps=req.prerequisite_gaps,
+            student_id=req.user_id,
+            attempt_id=req.attempt_id,
+            event_at=req.attempt_at,
+            topic_id=_stable_topic_id(req.topic_id),
+            topic_history=[h.dict() for h in req.topic_history],
         )
-        
-        tutor_resp = generate_tutoring_response(context)
-        evaluation = tutor_resp.response_text
+        return {"evaluation": resp.response_text, **_response_payload(resp)}
     except Exception as e:
         print(f"RAG tutor error: {e}")
-        # Fallback logic
-        base_explanation = f"The correct answer is {req.correct_answer}. "
-        if req.is_correct:
-            evaluation = f"Correct! {req.correct_answer} is the right answer. Well done, keep it up!"
-        else:
-            evaluation = f"You selected {req.selected_answer}, but {base_explanation} Keep reviewing the concept."
-            
-    return {
-        "evaluation": evaluation
-    }
+        correct = req.options.get(req.correct_answer, "") if req.options else ""
+        label = f"{req.correct_answer}) {correct}" if correct else req.correct_answer
+        evaluation = (f"Correct — **{label}**." if req.is_correct
+                      else f"The correct answer is **{label}**. Review this topic and try a similar question.")
+        return {"evaluation": evaluation, "sources": []}
 
 from fastapi.responses import RedirectResponse
 

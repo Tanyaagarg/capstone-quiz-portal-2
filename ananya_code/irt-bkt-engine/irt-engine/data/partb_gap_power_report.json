@@ -1,0 +1,26 @@
+{
+  "deficit_delta": -1.5,
+  "target_domain": "Fluid Intelligence (Gf)",
+  "bands": {
+    "-2.5 to -1.0": {
+      "n": 200,
+      "confirmed_holm_power": 0.065,
+      "confirmed_or_possible_power": 0.185
+    },
+    "-1.0 to 0.0": {
+      "n": 200,
+      "confirmed_holm_power": 0.085,
+      "confirmed_or_possible_power": 0.22
+    },
+    "0.0 to 1.0": {
+      "n": 200,
+      "confirmed_holm_power": 0.315,
+      "confirmed_or_possible_power": 0.515
+    },
+    "1.0 to 2.5": {
+      "n": 200,
+      "confirmed_holm_power": 0.425,
+      "confirmed_or_possible_power": 0.62
+    }
+  }
+}

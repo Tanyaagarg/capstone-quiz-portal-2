@@ -6,12 +6,7 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 from typing import List, Optional
 
-from rag.vector_store import retrieve, ingest, clear_collection
-from rag.embedder import embed_chunks
-from rag.chunker import chunk_concept_content
-from rag.tutor import generate_tutoring_response
-from rag.models import TutoringContext, RetrievedChunk
-from data.seed_content import get_seed_content
+from rag.vector_store import retrieve
 
 app = FastAPI(title="Synapse RAG Engine API")
 
@@ -35,18 +30,11 @@ def health_check():
     return {"status": "ok", "service": "rag-engine"}
 
 @app.post("/ingest")
-def ingest_seed_data():
-    """Clear collection and ingest all seed data."""
+def ingest_all():
+    """Rebuild the index from the NCERT PDFs + course learning material."""
     try:
-        clear_collection()
-        contents = get_seed_content()
-        total_chunks = 0
-        for content in contents:
-            chunks = chunk_concept_content(content)
-            embedded = embed_chunks(chunks)
-            ingest(embedded)
-            total_chunks += len(chunks)
-        return {"status": "success", "concepts_ingested": len(contents), "chunks_ingested": total_chunks}
+        from rag.ingestion import rebuild_index
+        return {"status": "success", **rebuild_index(verbose=False)}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -61,31 +49,26 @@ def retrieve_chunks(req: RetrieveRequest):
 
 @app.post("/tutor")
 def get_tutoring(req: TutorRequest):
-    """Trigger the AI tutor for a specific context."""
+    """Personalised feedback for one answer (see rag.pipeline.tutor)."""
     try:
-        # Retrieve chunks
-        chunks = retrieve(concept_id=req.concept_id, top_k=3)
-        
-        # Build context
-        context = TutoringContext(
+        from rag.pipeline import tutor
+        resp = tutor(
+            mode="feedback",
             concept_id=req.concept_id,
-            concept_name=req.concept_name,
+            topic_name=req.concept_name,
             student_answer=req.student_answer,
             correct_answer=req.correct_answer,
             misconception_tag=req.misconception_tag,
             mastery_probability=req.mastery_probability,
             theta=req.theta,
-            retrieved_chunks=chunks,
-            turn_number=req.turn_number
+            turn_number=req.turn_number,
         )
-        
-        # Generate response
-        response = generate_tutoring_response(context)
-        
         return {
-            "response_text": response.response_text,
-            "retrieved_chunk_ids": response.retrieved_chunk_ids,
-            "turn_number": response.turn_number
+            "response_text": resp.response_text,
+            "retrieved_chunk_ids": resp.retrieved_chunk_ids,
+            "turn_number": resp.turn_number,
+            "sources": resp.sources,
+            "check_item": resp.check_item,
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))

@@ -43,6 +43,10 @@ interface AdaptiveUpdate {
   thetaDelta: number;
   masteryProbability: number;
   prerequisiteGaps: string[];
+  possibleGaps?: string[];
+  untestableDomains?: string[];
+  domainZScores?: Record<string, number>;
+  gapSummary?: string;
 }
 
 export const QuizResults: React.FC = () => {
@@ -219,11 +223,16 @@ export const QuizResults: React.FC = () => {
             </div>
           </div>
           <div style={{ textAlign: 'right' }}>
-            <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--color-text-light)', textTransform: 'uppercase', marginBottom: '4px' }}>BKT Mastery</div>
-            <div style={{ fontSize: '20px', fontWeight: 700, color: adaptiveUpdate.masteryProbability >= 0.7 ? '#047857' : adaptiveUpdate.masteryProbability >= 0.5 ? '#b45309' : '#b91c1c' }}>
+            <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--color-text-light)', textTransform: 'uppercase', marginBottom: '4px' }}>Mastery</div>
+            <div style={{ fontSize: '20px', fontWeight: 800, color: adaptiveUpdate.masteryProbability >= 0.7 ? '#047857' : adaptiveUpdate.masteryProbability >= 0.5 ? '#b45309' : '#b91c1c' }}>
               {Math.round(adaptiveUpdate.masteryProbability * 100)}%
             </div>
           </div>
+          {adaptiveUpdate.gapSummary && (
+            <div style={{ flexBasis: '100%', paddingTop: '10px', borderTop: '1px solid rgba(0,0,0,0.08)', fontSize: '13px', color: 'var(--color-text-dark)' }}>
+              <strong>Domain Gap Summary:</strong> {adaptiveUpdate.gapSummary}
+            </div>
+          )}
         </div>
       )}
 

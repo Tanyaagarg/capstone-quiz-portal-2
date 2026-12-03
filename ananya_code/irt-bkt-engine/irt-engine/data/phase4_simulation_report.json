@@ -1,0 +1,108 @@
+{
+  "claim_scope": "validated_in_simulation_only",
+  "n_seeds": 10,
+  "planted_parameters": {
+    "n_students_per_seed": 300,
+    "train_test_split": "150/150",
+    "n_steps": 15,
+    "n_diag_items": 3,
+    "p_t_true": 0.2,
+    "p_s_true": 0.1,
+    "c_guess": 0.25,
+    "rapid_guess_rate": 0.15
+  },
+  "em_parameter_recovery_mean_sd": {
+    "raw_with_rapid_guesses": {
+      "p_l0": {
+        "mean": 0.3921,
+        "sd": 0.061
+      },
+      "p_t": {
+        "mean": 0.2007,
+        "sd": 0.0229
+      },
+      "p_g": {
+        "mean": 0.2372,
+        "sd": 0.0361
+      },
+      "p_s": {
+        "mean": 0.1969,
+        "sd": 0.0114
+      }
+    },
+    "rapid_guess_filtered_rt_ge_1500ms": {
+      "p_l0": {
+        "mean": 0.4029,
+        "sd": 0.065
+      },
+      "p_t": {
+        "mean": 0.2206,
+        "sd": 0.0221
+      },
+      "p_g": {
+        "mean": 0.2384,
+        "sd": 0.0292
+      },
+      "p_s": {
+        "mean": 0.1399,
+        "sd": 0.0108
+      }
+    }
+  },
+  "online_mastery_tracking_mean_sd": {
+    "standard_bkt": {
+      "mastery_rmse": {
+        "mean": 0.2702,
+        "sd": 0.0188
+      },
+      "mastery_r": {
+        "mean": 0.7444,
+        "sd": 0.0221
+      },
+      "mastery_acc_05": {
+        "mean": 0.9028,
+        "sd": 0.0144
+      },
+      "next_obs_brier": {
+        "mean": 0.194,
+        "sd": 0.0053
+      }
+    },
+    "irt_seeded_3pl_bkt": {
+      "mastery_rmse": {
+        "mean": 0.2704,
+        "sd": 0.0177
+      },
+      "mastery_r": {
+        "mean": 0.7377,
+        "sd": 0.0267
+      },
+      "mastery_acc_05": {
+        "mean": 0.9029,
+        "sd": 0.0133
+      },
+      "next_obs_brier": {
+        "mean": 0.2007,
+        "sd": 0.0056
+      }
+    },
+    "effort_moderated_irt_3pl_bkt": {
+      "mastery_rmse": {
+        "mean": 0.2701,
+        "sd": 0.0173
+      },
+      "mastery_r": {
+        "mean": 0.738,
+        "sd": 0.0258
+      },
+      "mastery_acc_05": {
+        "mean": 0.903,
+        "sd": 0.013
+      },
+      "next_obs_brier": {
+        "mean": 0.2006,
+        "sd": 0.0055
+      }
+    }
+  }
+}
