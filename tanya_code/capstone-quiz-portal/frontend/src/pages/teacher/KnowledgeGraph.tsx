@@ -209,7 +209,7 @@ export const KnowledgeGraph: React.FC = () => {
     m === null ? 'No attempts yet' : `${m}% mastery`;
 
   return (
-    <div style={{ padding: '2rem', height: '100vh', display: 'flex', flexDirection: 'column', gap: '1.5rem', background: '#0f172a', color: '#f1f5f9' }}>
+    <div style={{ padding: '2rem 3rem', height: 'calc(100vh - 60px)', display: 'flex', flexDirection: 'column', gap: '1.5rem', background: '#0f172a', color: '#f1f5f9' }}>
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem' }}>
         <div>

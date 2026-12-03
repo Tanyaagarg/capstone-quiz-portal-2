@@ -89,7 +89,7 @@ export const Profile: React.FC = () => {
   ];
 
   return (
-    <div style={{ padding: '20px', maxWidth: '900px', margin: '0 auto' }}>
+    <div className="page page-narrow animate-fade-in">
       <div style={{ marginBottom: '32px' }}>
         <h1 className="header-title">My Profile</h1>
         <p className="header-subtitle">Manage your personal settings, cognitive learning metrics, and review achievement badges.</p>
@@ -110,7 +110,7 @@ export const Profile: React.FC = () => {
               display: 'inline-flex',
               alignItems: 'center',
               justifyContent: 'center',
-              fontWeight: 800,
+              fontWeight: 700,
               fontSize: '40px',
               border: '3px solid var(--color-border-dark)',
               marginBottom: '16px'
@@ -118,7 +118,7 @@ export const Profile: React.FC = () => {
               {user?.username.substring(0, 2).toUpperCase()}
             </div>
             
-            <h2 style={{ fontSize: '20px', fontWeight: 800, color: 'var(--color-text-dark)' }}>{user?.username}</h2>
+            <h2 style={{ fontSize: '20px', fontWeight: 700, color: 'var(--color-text-dark)' }}>{user?.username}</h2>
             <p style={{ fontSize: '14px', color: 'var(--color-text-light)', marginBottom: '8px' }}>{user?.email}</p>
             <span className="badge" style={{
               backgroundColor: user?.role === 'TEACHER' ? 'var(--color-accent-light)' : 'var(--color-primary-light)',

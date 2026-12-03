@@ -139,7 +139,7 @@ export const Analytics: React.FC = () => {
     const totalTimeSec = attempts.reduce((acc, curr) => acc + curr.timeSpent, 0);
 
     return (
-      <div>
+      <div className="page animate-fade-in">
         <div style={{ marginBottom: '32px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div>
             <h1 className="header-title">Student Profile: {student.username}</h1>
@@ -147,7 +147,7 @@ export const Analytics: React.FC = () => {
           </div>
           <div style={{ display: 'flex', gap: '12px' }}>
             <button onClick={() => window.print()} className="btn btn-primary" style={{ background: '#06b6d4', border: 'none', fontSize: '13px' }}>
-              🖨️ Export PTM Report Card (PDF)
+              Export PTM Report Card (PDF)
             </button>
             <Link to="/teacher/dashboard" className="btn btn-accent" style={{ textTransform: 'none' }}>
               ◀ Back to Dashboard
@@ -157,7 +157,7 @@ export const Analytics: React.FC = () => {
 
         {/* Aggregate student stats card */}
         <div className="stat-grid">
-          <div className="card stat-card" style={{ borderLeft: '6px solid var(--color-primary)' }}>
+          <div className="card stat-card" style={{ borderLeft: '3px solid var(--color-primary)' }}>
             <div className="stat-icon" style={{ backgroundColor: 'var(--color-primary)' }}>🎯</div>
             <div>
               <div className="stat-value">{avgScorePercent}%</div>
@@ -165,7 +165,7 @@ export const Analytics: React.FC = () => {
             </div>
           </div>
 
-          <div className="card stat-card" style={{ borderLeft: '6px solid var(--color-accent)' }}>
+          <div className="card stat-card" style={{ borderLeft: '3px solid var(--color-accent)' }}>
             <div className="stat-icon" style={{ backgroundColor: 'var(--color-accent)' }}>📝</div>
             <div>
               <div className="stat-value">{totalQuizAttempts}</div>
@@ -173,7 +173,7 @@ export const Analytics: React.FC = () => {
             </div>
           </div>
 
-          <div className="card stat-card" style={{ borderLeft: '6px solid var(--color-secondary)' }}>
+          <div className="card stat-card" style={{ borderLeft: '3px solid var(--color-secondary)' }}>
             <div className="stat-icon" style={{ backgroundColor: 'var(--color-secondary)' }}>⏳</div>
             <div>
               <div className="stat-value">{formatTime(totalTimeSec)}</div>
@@ -184,7 +184,7 @@ export const Analytics: React.FC = () => {
 
         {/* Detailed Quiz History List */}
         <div className="card">
-          <h2 style={{ fontSize: '18px', fontWeight: 800, marginBottom: '20px' }}>Quiz Attempt Logs</h2>
+          <h2 style={{ fontSize: '18px', fontWeight: 700, marginBottom: '20px' }}>Quiz Attempt Logs</h2>
           {attempts.length === 0 ? (
             <p style={{ fontStyle: 'italic', color: 'var(--color-text-light)' }}>This student hasn't completed any quizzes yet.</p>
           ) : (
@@ -192,7 +192,7 @@ export const Analytics: React.FC = () => {
               {attempts.map((att) => {
                 const isExpanded = expandedAttempts[att.attemptId];
                 return (
-                  <div key={att.attemptId} style={{ border: '2px solid var(--color-border)', borderRadius: 'var(--radius-md)', overflow: 'hidden' }}>
+                  <div key={att.attemptId} style={{ border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', overflow: 'hidden' }}>
                     
                     {/* Header Row */}
                     <div style={{
@@ -204,7 +204,7 @@ export const Analytics: React.FC = () => {
                       cursor: 'pointer'
                     }} onClick={() => toggleAttemptExpand(att.attemptId)}>
                       <div>
-                        <h3 style={{ fontSize: '15px', fontWeight: 800, color: 'var(--color-text-dark)' }}>{att.quizTitle}</h3>
+                        <h3 style={{ fontSize: '15px', fontWeight: 700, color: 'var(--color-text-dark)' }}>{att.quizTitle}</h3>
                         <span style={{ fontSize: '12px', color: 'var(--color-text-light)', fontWeight: 600 }}>
                           {att.chapterName} &gt; {att.topicName}
                         </span>
@@ -215,9 +215,9 @@ export const Analytics: React.FC = () => {
                           {att.score} / {att.totalQuestions} ({att.percentage}%)
                         </span>
                         <span style={{ fontSize: '12px', color: 'var(--color-text-light)', fontWeight: 600 }}>
-                          ⏱ {formatTime(att.timeSpent)}
+                          {formatTime(att.timeSpent)}
                         </span>
-                        <span style={{ transform: isExpanded ? 'rotate(90deg)' : 'none', transition: 'transform 0.2s', fontWeight: 800, fontSize: '12px' }}>
+                        <span style={{ transform: isExpanded ? 'rotate(90deg)' : 'none', transition: 'transform 0.2s', fontWeight: 700, fontSize: '12px' }}>
                           ▶
                         </span>
                       </div>
@@ -225,8 +225,8 @@ export const Analytics: React.FC = () => {
 
                     {/* Expanded question detail breakdown */}
                     {isExpanded && (
-                      <div style={{ padding: '20px', borderTop: '2px solid var(--color-border)', backgroundColor: 'white' }}>
-                        <h4 style={{ fontSize: '14px', fontWeight: 800, marginBottom: '12px', color: 'var(--color-text-dark)' }}>
+                      <div style={{ padding: '20px', borderTop: '1px solid var(--color-border)', backgroundColor: 'white' }}>
+                        <h4 style={{ fontSize: '14px', fontWeight: 700, marginBottom: '12px', color: 'var(--color-text-dark)' }}>
                           Question-by-Question breakdown
                         </h4>
 
@@ -246,12 +246,12 @@ export const Analytics: React.FC = () => {
                               {att.questions.map((q, idx) => (
                                 <tr key={q.questionId}>
                                   <td>
-                                    <div style={{ fontWeight: 600, fontSize: '13px', maxStringLength: '200px' }}>
+                                    <div style={{ fontWeight: 600, fontSize: '13px', maxWidth: '200px' }}>
                                       Q{idx + 1}. {q.questionText}
                                     </div>
                                   </td>
-                                  <td style={{ fontWeight: 800, color: 'var(--color-primary-dark)' }}>{q.correctAnswer}</td>
-                                  <td style={{ fontWeight: 800 }}>{q.selectedAnswer || 'None'}</td>
+                                  <td style={{ fontWeight: 700, color: 'var(--color-primary-dark)' }}>{q.correctAnswer}</td>
+                                  <td style={{ fontWeight: 700 }}>{q.selectedAnswer || 'None'}</td>
                                   <td>
                                     <span className={`badge ${q.isCorrect ? 'badge-easy' : 'badge-hard'}`}>
                                       {q.isCorrect ? 'Correct' : 'Incorrect'}
@@ -285,7 +285,7 @@ export const Analytics: React.FC = () => {
     const { quiz, stats, questions, attempts } = quizReport;
 
     return (
-      <div>
+      <div className="page animate-fade-in">
         <div style={{ marginBottom: '32px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div>
             <h1 className="header-title">Quiz Report: {quiz.title}</h1>
@@ -298,7 +298,7 @@ export const Analytics: React.FC = () => {
 
         {/* Aggregated stats */}
         <div className="stat-grid">
-          <div className="card stat-card" style={{ borderLeft: '6px solid var(--color-primary)' }}>
+          <div className="card stat-card" style={{ borderLeft: '3px solid var(--color-primary)' }}>
             <div className="stat-icon" style={{ backgroundColor: 'var(--color-primary)' }}>🎯</div>
             <div>
               <div className="stat-value">{stats.classAccuracyPercent}%</div>
@@ -306,7 +306,7 @@ export const Analytics: React.FC = () => {
             </div>
           </div>
 
-          <div className="card stat-card" style={{ borderLeft: '6px solid var(--color-accent)' }}>
+          <div className="card stat-card" style={{ borderLeft: '3px solid var(--color-accent)' }}>
             <div className="stat-icon" style={{ backgroundColor: 'var(--color-accent)' }}>🏁</div>
             <div>
               <div className="stat-value">{stats.totalAttempts}</div>
@@ -314,7 +314,7 @@ export const Analytics: React.FC = () => {
             </div>
           </div>
 
-          <div className="card stat-card" style={{ borderLeft: '6px solid var(--color-secondary)' }}>
+          <div className="card stat-card" style={{ borderLeft: '3px solid var(--color-secondary)' }}>
             <div className="stat-icon" style={{ backgroundColor: 'var(--color-secondary)' }}>⏱</div>
             <div>
               <div className="stat-value">{formatTime(stats.averageTimeSpent)}</div>
@@ -325,7 +325,7 @@ export const Analytics: React.FC = () => {
 
         {/* Question-level analytics */}
         <div className="card" style={{ marginBottom: '32px' }}>
-          <h2 style={{ fontSize: '18px', fontWeight: 800, marginBottom: '20px' }}>❓ Question Performance Analysis</h2>
+          <h2 style={{ fontSize: '18px', fontWeight: 700, marginBottom: '20px' }}>Question Performance Analysis</h2>
           <p style={{ fontSize: '13px', color: 'var(--color-text-light)', marginBottom: '16px', lineHeight: 1.5 }}>
             Analyze class-wide correctness and review confusion patterns (Average Answer Changes).
           </p>
@@ -349,7 +349,7 @@ export const Analytics: React.FC = () => {
                         Q{idx + 1}. {q.questionText}
                       </div>
                     </td>
-                    <td style={{ fontWeight: 800, color: 'var(--color-primary-dark)' }}>{q.correctAnswer}</td>
+                    <td style={{ fontWeight: 700, color: 'var(--color-primary-dark)' }}>{q.correctAnswer}</td>
                     <td>
                       <span className={`badge ${q.accuracyPercent >= 75 ? 'badge-easy' : q.accuracyPercent >= 50 ? 'badge-medium' : 'badge-hard'}`}>
                         {q.correctCount} / {q.attemptsCount} ({q.accuracyPercent}%)
@@ -368,7 +368,7 @@ export const Analytics: React.FC = () => {
 
         {/* Individual attempts log */}
         <div className="card">
-          <h2 style={{ fontSize: '18px', fontWeight: 800, marginBottom: '20px' }}>👥 Individual Student Submissions</h2>
+          <h2 style={{ fontSize: '18px', fontWeight: 700, marginBottom: '20px' }}>Individual Student Submissions</h2>
           {attempts.length === 0 ? (
             <p style={{ fontStyle: 'italic', color: 'var(--color-text-light)' }}>No submissions recorded yet.</p>
           ) : (

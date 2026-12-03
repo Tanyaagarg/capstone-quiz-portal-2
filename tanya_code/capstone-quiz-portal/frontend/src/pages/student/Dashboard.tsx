@@ -88,7 +88,7 @@ export const StudentDashboard: React.FC = () => {
   };
 
   return (
-    <div className="animate-fade-in" style={{ padding: '32px 36px', maxWidth: '1100px' }}>
+    <div className="page animate-fade-in">
 
       {/* ── Hero Banner ─────────────────────── */}
       <div style={{
@@ -104,7 +104,7 @@ export const StudentDashboard: React.FC = () => {
         gap: '20px'
       }}>
         <div>
-          <div style={{ fontSize: '11px', fontWeight: 800, color: 'var(--ink-muted)', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: '8px' }}>
+          <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--ink-muted)', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: '8px' }}>
             Class 10 Physics · Adaptive Learning
           </div>
           <h1 className="display-heading" style={{ marginBottom: '6px' }}>
@@ -135,10 +135,10 @@ export const StudentDashboard: React.FC = () => {
         </div>
         <div style={{ display: 'flex', gap: '10px', flexShrink: 0 }}>
           <Link to="/student/chapters" className="btn btn-primary" style={{ padding: '10px 22px' }}>
-            📗 My Modules
+            My Modules
           </Link>
           <Link to="/student/skill-tree" className="btn btn-outline" style={{ padding: '10px 18px' }}>
-            🌿 Skill Tree
+            Skill Tree
           </Link>
         </div>
       </div>
@@ -248,7 +248,7 @@ export const StudentDashboard: React.FC = () => {
                       color: hasQuiz ? 'var(--accent-dark)' : 'var(--ink-muted)',
                       border: `1px solid ${hasQuiz ? 'var(--accent-border)' : 'var(--border)'}`
                     }}>
-                      {hasQuiz ? '📝 Quiz ready' : 'No quiz yet'}
+                      {hasQuiz ? 'Quiz ready' : 'No quiz yet'}
                     </span>
                   </div>
                 </div>

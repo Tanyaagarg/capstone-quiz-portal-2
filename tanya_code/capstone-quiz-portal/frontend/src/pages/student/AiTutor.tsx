@@ -104,13 +104,13 @@ export const AiTutor: React.FC = () => {
     handleSendMessage(inputValue);
   };
 
-  const handleExplainAgain = (precedingTopic: string) => {
+  const handleExplainAgain = (_precedingTopic: string) => {
     const prompt = `Can you explain that again but in even simpler terms? Provide a real-life analogy.`;
     handleSendMessage(prompt);
   };
 
   return (
-    <div style={{ padding: '20px', maxWidth: '900px', margin: '0 auto', height: 'calc(100vh - 80px)', display: 'flex', flexDirection: 'column' }}>
+    <div className="page page-narrow animate-fade-in" style={{ height: 'calc(100vh - 60px)', display: 'flex', flexDirection: 'column', paddingBottom: '24px' }}>
       
       {/* Top Header */}
       <div style={{ marginBottom: '20px', borderBottom: '1px solid var(--color-border)', paddingBottom: '12px' }}>
@@ -137,7 +137,7 @@ export const AiTutor: React.FC = () => {
               flexWrap: 'wrap'
             }}>
               <span style={{ fontWeight: 700, color: 'var(--color-text-light)', textTransform: 'uppercase', letterSpacing: '0.07em', fontSize: '10px' }}>Adaptive Profile</span>
-              <span style={{ fontWeight: 800, color: 'var(--color-text-dark)' }}>
+              <span style={{ fontWeight: 700, color: 'var(--color-text-dark)' }}>
                 θ = {studentProfile.theta >= 0 ? '+' : ''}{studentProfile.theta.toFixed(2)}
               </span>
               <span style={{

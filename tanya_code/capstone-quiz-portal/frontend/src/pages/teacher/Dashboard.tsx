@@ -71,7 +71,7 @@ export const TeacherDashboard: React.FC = () => {
   }
 
   return (
-    <div>
+    <div className="page animate-fade-in">
       <div style={{ marginBottom: '32px' }}>
         <h1 className="header-title">Teacher Dashboard</h1>
         <p className="header-subtitle">Overview of student accuracy performance, published tests, and syllabus progress.</p>
@@ -112,7 +112,7 @@ export const TeacherDashboard: React.FC = () => {
         </div>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1.25fr 0.75fr', gap: '24px' }}>
+      <div className="split-layout">
         {/* Published Quizzes table */}
         <div className="card">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
@@ -184,7 +184,7 @@ export const TeacherDashboard: React.FC = () => {
 
         {/* At-Risk Students list */}
         <div className="card">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '12px', marginBottom: '16px' }}>
             <div>
               <h2 style={{ fontSize: '16px', fontWeight: 700, color: 'var(--color-text-dark)', margin: 0 }}>
                 Students Needing Attention
@@ -197,9 +197,9 @@ export const TeacherDashboard: React.FC = () => {
               <button
                 onClick={() => alert('Diagnostic Physics Remediation Assignment auto-generated and dispatched to at-risk students!')}
                 className="btn btn-primary"
-                style={{ background: 'linear-gradient(135deg, #ef4444, #f59e0b)', border: 'none', fontSize: '11px', padding: '6px 12px' }}
+                style={{ fontSize: '12px', height: '32px', padding: '0 12px', alignSelf: 'flex-start' }}
               >
-                ⚡ 1-Click Remediation Assignment
+                1-Click Remediation Assignment
               </button>
             )}
           </div>
@@ -230,7 +230,7 @@ export const TeacherDashboard: React.FC = () => {
                     </span>
                   </div>
                   <div style={{ textAlign: 'right' }}>
-                    <div style={{ fontSize: '14px', fontWeight: 800, color: 'var(--color-danger)' }}>
+                    <div style={{ fontSize: '14px', fontWeight: 700, color: 'var(--color-danger)' }}>
                       {stud.averageAccuracy}%
                     </div>
                     <Link

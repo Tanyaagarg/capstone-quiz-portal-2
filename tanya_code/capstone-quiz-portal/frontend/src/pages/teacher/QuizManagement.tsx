@@ -39,8 +39,8 @@ interface Quiz {
 export const QuizManagement: React.FC = () => {
   const [chapters, setChapters] = useState<Chapter[]>([]);
   const [quizzes, setQuizzes] = useState<Quiz[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [, setLoading] = useState(true);
+  const [, setError] = useState('');
 
   // 1. Create Quiz State
   const [title, setTitle] = useState('');
@@ -206,7 +206,7 @@ export const QuizManagement: React.FC = () => {
   };
 
   return (
-    <div style={{ maxWidth: '1100px', margin: '0 auto' }}>
+    <div className="page animate-fade-in">
       <div style={{ marginBottom: '32px' }}>
         <h1 className="header-title">Quiz and Assessment Builder</h1>
         <p className="header-subtitle">Publish practice examinations, write individual questions, and run the Smart image reference linker.</p>
@@ -482,15 +482,15 @@ export const QuizManagement: React.FC = () => {
             {quizzes.map((q) => (
               <div key={q.id} style={{ borderBottom: '1px solid var(--color-border)', paddingBottom: '20px' }}>
                 <h3 style={{ fontSize: '15px', fontWeight: 700, color: 'var(--color-primary)' }}>
-                  {q.title} ({q.questions.length} questions)
+                  {q.title} ({(q.questions ?? []).length} questions)
                 </h3>
-                {q.questions.length === 0 ? (
+                {(q.questions ?? []).length === 0 ? (
                   <p style={{ fontSize: '12.5px', color: 'var(--color-text-light)', fontStyle: 'italic', margin: '8px 0 0 12px' }}>
                     No questions written yet.
                   </p>
                 ) : (
                   <ol style={{ paddingLeft: '24px', marginTop: '10px' }}>
-                    {q.questions.map((quest) => (
+                    {(q.questions ?? []).map((quest) => (
                       <li key={quest.id} style={{ fontSize: '13.5px', marginBottom: '8px', color: 'var(--color-text)' }}>
                         <strong>{quest.text}</strong>
                         {quest.imageUrl && <span style={{ fontSize: '11px', color: 'var(--color-accent-dark)', marginLeft: '8px' }}>(Diagram linked)</span>}

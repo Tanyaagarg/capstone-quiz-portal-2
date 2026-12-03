@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, Link, useLocation } from 'react-router-dom';
-import client from '../../api/client';
+import client, { SERVER_ORIGIN } from '../../api/client';
 import ReactMarkdown from 'react-markdown';
 
 interface ResponseItem {
@@ -9,6 +9,7 @@ interface ResponseItem {
   timeSpent: number;
   answerChanges: number;
   question: {
+    id: string;
     text: string;
     optionA: string;
     optionB: string;
@@ -114,7 +115,7 @@ export const QuizResults: React.FC = () => {
   };
 
   return (
-    <div style={{ padding: '20px', maxWidth: '800px', margin: '0 auto' }}>
+    <div className="page page-narrow animate-fade-in">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
         <div>
           <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--color-text-light)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
@@ -141,7 +142,7 @@ export const QuizResults: React.FC = () => {
             flexDirection: 'column',
             marginBottom: '16px'
           }}>
-            <span style={{ fontSize: '28px', fontWeight: 800, color: 'var(--color-text-dark)' }}>{result.score}</span>
+            <span style={{ fontSize: '28px', fontWeight: 700, color: 'var(--color-text-dark)' }}>{result.score}</span>
             <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--color-text-light)' }}>out of {totalQuestions}</span>
           </div>
 
@@ -191,7 +192,7 @@ export const QuizResults: React.FC = () => {
         }}>
           <div style={{ fontSize: '32px' }}>{adaptiveUpdate.thetaDelta >= 0 ? '📈' : '📉'}</div>
           <div style={{ flex: 1 }}>
-            <div style={{ fontSize: '12px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--color-text-light)', marginBottom: '4px' }}>
+            <div style={{ fontSize: '12px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--color-text-light)', marginBottom: '4px' }}>
               IRT Ability Score Updated
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
@@ -200,7 +201,7 @@ export const QuizResults: React.FC = () => {
               </span>
               <span style={{ fontSize: '20px', color: 'var(--color-text-light)' }}>→</span>
               <span style={{
-                fontSize: '22px', fontWeight: 800,
+                fontSize: '22px', fontWeight: 700,
                 color: adaptiveUpdate.thetaDelta >= 0 ? '#047857' : '#b91c1c'
               }}>
                 θ {adaptiveUpdate.thetaAfter >= 0 ? '+' : ''}{adaptiveUpdate.thetaAfter.toFixed(2)}
@@ -212,7 +213,7 @@ export const QuizResults: React.FC = () => {
                 const { tier, color } = getThetaTier(adaptiveUpdate.thetaAfter);
                 return (
                   <span style={{
-                    fontSize: '12px', fontWeight: 800, padding: '4px 14px', borderRadius: '20px',
+                    fontSize: '12px', fontWeight: 700, padding: '4px 14px', borderRadius: '20px',
                     background: `${color}18`, color, border: `1px solid ${color}40`
                   }}>
                     {tier} Level
@@ -236,7 +237,7 @@ export const QuizResults: React.FC = () => {
       )}
 
       {result.studentStanding && (
-        <div className="card" style={{ padding: '24px', marginBottom: '32px', backgroundColor: 'var(--color-surface)', borderLeft: '6px solid var(--color-primary)' }}>
+        <div className="card" style={{ padding: '24px', marginBottom: '32px', backgroundColor: 'var(--color-surface)', borderLeft: '3px solid var(--color-primary)' }}>
           <h2 style={{ fontSize: '18px', fontWeight: 700, color: 'var(--color-text-dark)', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
             <span>🧠</span> Concept Mastery & Growth
           </h2>
@@ -307,7 +308,7 @@ export const QuizResults: React.FC = () => {
               {resp.question.imageUrl && (
                 <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '16px' }}>
                   <img
-                    src={`http://localhost:5000${resp.question.imageUrl}`}
+                    src={`${SERVER_ORIGIN}${resp.question.imageUrl}`}
                     alt="Question Diagram"
                     style={{
                       maxWidth: '100%',
@@ -389,12 +390,12 @@ export const QuizResults: React.FC = () => {
                 <span style={{ fontSize: '20px' }}>🤖</span>
                 <div style={{ width: '100%' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '8px', flexWrap: 'wrap' }}>
-                    <h4 style={{ margin: 0, fontSize: '13px', color: 'var(--color-primary-dark)', fontWeight: 800 }}>Personalized AI Evaluation</h4>
+                    <h4 style={{ margin: 0, fontSize: '13px', color: 'var(--color-primary-dark)', fontWeight: 700 }}>Personalized AI Evaluation</h4>
                     {adaptiveUpdate && (() => {
                       const { tier, color } = getThetaTier(adaptiveUpdate.thetaAfter);
                       return (
                         <span style={{
-                          fontSize: '10px', fontWeight: 800, padding: '2px 10px', borderRadius: '20px',
+                          fontSize: '10px', fontWeight: 700, padding: '2px 10px', borderRadius: '20px',
                           background: `${color}18`, color, border: `1px solid ${color}40`,
                           letterSpacing: '0.04em'
                         }}>
@@ -416,7 +417,7 @@ export const QuizResults: React.FC = () => {
                   </div>
                   {evaluations && evaluations[resp.question.id] && !isCorrect && (
                     <div style={{ marginTop: '10px', padding: '8px 12px', borderRadius: '8px', background: 'rgba(79,70,229,0.05)', borderLeft: '3px solid var(--color-primary)', fontSize: '12px', color: 'var(--color-text-light)' }}>
-                      <span style={{ fontWeight: 700, color: 'var(--color-primary-dark)' }}>📚 NCERT-Grounded:</span> This explanation is sourced from the NCERT Class 10 Physics textbook via the RAG vector knowledge base.
+                      <span style={{ fontWeight: 700, color: 'var(--color-primary-dark)' }}>NCERT-Grounded:</span> This explanation is sourced from the NCERT Class 10 Physics textbook via the RAG vector knowledge base.
                     </div>
                   )}
                 </div>

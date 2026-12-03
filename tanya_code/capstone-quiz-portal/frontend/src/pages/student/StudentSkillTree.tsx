@@ -1,7 +1,6 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import client from '../../api/client';
-import { useAuth } from '../../context/AuthContext';
 
 // ── Types ──────────────────────────────────────
 interface NodeData {
@@ -41,7 +40,7 @@ function chapterHue(ch: string): string {
 // ── Simple force-layout positions ─────────────
 function computePositions(
   nodes: GraphNode[],
-  edges: GraphEdge[],
+  _edges: GraphEdge[],
   width: number,
   height: number
 ): Record<string, { x: number; y: number }> {
@@ -82,7 +81,6 @@ function computePositions(
 // ── Component ──────────────────────────────────
 export const StudentSkillTree: React.FC = () => {
   const navigate = useNavigate();
-  const { user } = useAuth();
   const svgRef = useRef<SVGSVGElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -157,7 +155,7 @@ export const StudentSkillTree: React.FC = () => {
   const totalCount = nodes.length;
 
   return (
-    <div className="animate-fade-in" style={{ padding: '28px 32px', height: 'calc(100vh - 40px)', display: 'flex', flexDirection: 'column' }}>
+    <div className="page animate-fade-in" style={{ height: 'calc(100vh - 60px)', display: 'flex', flexDirection: 'column', paddingBottom: '24px', maxWidth: 'none' }}>
 
       {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '16px', flexWrap: 'wrap', gap: '12px' }}>

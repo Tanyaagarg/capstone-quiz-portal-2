@@ -2,7 +2,6 @@ import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 import client from '../../api/client';
-import { useAuth } from '../../context/AuthContext';
 
 // ── Types ─────────────────────────────────────
 interface TopicContent { learnText: string; notes: string; examples: string; formula: string; }
@@ -24,19 +23,10 @@ function masteryColor(pct: number): string {
   return 'var(--mastery-0)';
 }
 
-function renderContent(text: string) {
-  return text.split('\n').map((line, i) => (
-    <p key={i} style={{ marginBottom: '10px', lineHeight: 1.7, fontSize: '14.5px', color: 'var(--ink-soft)' }}>
-      {line}
-    </p>
-  ));
-}
-
 // ── Component ─────────────────────────────────
 export const StudyConcept: React.FC = () => {
   const { topicId } = useParams<{ topicId: string }>();
   const navigate = useNavigate();
-  const { user } = useAuth();
 
   const [content, setContent] = useState<TopicContent | null>(null);
   const [topicDetail, setTopicDetail] = useState<TopicDetail | null>(null);
@@ -177,7 +167,7 @@ export const StudyConcept: React.FC = () => {
   const mColor = masteryColor(topicMastery);
 
   return (
-    <div className="animate-fade-in" style={{ maxWidth: '860px', margin: '0 auto', padding: '28px 28px 60px' }}>
+    <div className="page page-narrow animate-fade-in">
 
       {/* ── Breadcrumb + Header ─────────────── */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '20px' }}>
@@ -195,7 +185,7 @@ export const StudyConcept: React.FC = () => {
           <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--ink-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '6px' }}>
             BKT Mastery
           </div>
-          <div style={{ fontSize: '22px', fontWeight: 800, color: mColor, fontVariantNumeric: 'tabular-nums' }}>
+          <div style={{ fontSize: '22px', fontWeight: 700, color: mColor, fontVariantNumeric: 'tabular-nums' }}>
             {topicMastery > 0 ? `${topicMastery}%` : '—'}
           </div>
           <div className="mastery-bar-track" style={{ marginTop: '5px', width: '90px' }}>
@@ -214,7 +204,7 @@ export const StudyConcept: React.FC = () => {
           animation: 'fadeInUp 0.3s ease',
           boxShadow: 'var(--shadow-lg)'
         }}>
-          +{xpAwarded} XP — Learn tab unlocked! 🎉
+          +{xpAwarded} XP — Learn tab unlocked!
         </div>
       )}
 
@@ -222,7 +212,7 @@ export const StudyConcept: React.FC = () => {
       <div style={{ background: '#FFFFFF', border: '1px solid var(--border)', borderRadius: '14px', overflow: 'hidden', boxShadow: 'var(--shadow-sm)' }}>
         <div className="tab-bar">
           {(['LEARN', 'PRACTICE', 'TUTOR'] as const).map(tab => {
-            const labels = { LEARN: '📖 Learn', PRACTICE: '📝 Practice', TUTOR: '🤖 Ask Tutor' };
+            const labels = { LEARN: 'Learn', PRACTICE: 'Practice', TUTOR: 'Ask Tutor' };
             const locked = tab === 'PRACTICE' && !learned;
             return (
               <button
@@ -245,10 +235,10 @@ export const StudyConcept: React.FC = () => {
             {/* Inline sub-tabs for learn content */}
             <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '24px' }}>
               {[
-                { key: 'concept', label: '💡 Core Concept', content: content.learnText },
-                { key: 'notes',   label: '📌 Notes',        content: content.notes },
+                { key: 'concept', label: 'Core Concept', content: content.learnText },
+                { key: 'notes',   label: 'Notes',        content: content.notes },
                 { key: 'formula', label: '∑ Formulas',      content: content.formula },
-                { key: 'example', label: '🧪 Examples',     content: content.examples },
+                { key: 'example', label: 'Examples',     content: content.examples },
               ].map(({ key, label, content: text }) => (
                 <LearnSection key={key} label={label} text={text} />
               ))}
@@ -366,7 +356,7 @@ export const StudyConcept: React.FC = () => {
                   style={{ marginTop: '16px' }}
                   onClick={() => setActiveTab('TUTOR')}
                 >
-                  🤖 Ask the Tutor instead
+                  Ask the Tutor instead
                 </button>
               </div>
             )}
@@ -385,7 +375,7 @@ export const StudyConcept: React.FC = () => {
             }}>
               <div>
                 <div style={{ fontWeight: 700, color: 'var(--ink)', fontSize: '14px' }}>
-                  🤖 Socratic AI Tutor — {topicDetail?.name}
+                  Socratic AI Tutor — {topicDetail?.name}
                 </div>
                 <div style={{ fontSize: '11.5px', color: 'var(--ink-muted)', marginTop: '2px' }}>
                   Responses calibrated to your level (θ={userTheta.toFixed(2)}, mastery={topicMastery}%)

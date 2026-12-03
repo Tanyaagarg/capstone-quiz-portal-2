@@ -1,8 +1,9 @@
 import React from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { Sidebar } from './components/Sidebar';
+import { TopBar } from './components/TopBar';
 import { Login } from './pages/Login';
 import { StudentDashboard } from './pages/student/Dashboard';
 import { StudentChapters } from './pages/student/Chapters';
@@ -19,6 +20,13 @@ import { StudyList } from './pages/student/StudyList';
 import { KnowledgeGraph } from './pages/teacher/KnowledgeGraph';
 import { StudentSkillTree } from './pages/student/StudentSkillTree';
 
+// Hide the top bar during a timed quiz so the exam screen stays distraction-free
+const ShellTopBar: React.FC = () => {
+  const { pathname } = useLocation();
+  if (pathname.startsWith('/student/quiz/')) return null;
+  return <TopBar />;
+};
+
 const AppContent: React.FC = () => {
   const { isAuthenticated, user } = useAuth();
 
@@ -28,7 +36,9 @@ const AppContent: React.FC = () => {
         {/* Only render Sidebar for authenticated users, hiding it on login */}
         {isAuthenticated && <Sidebar />}
 
-        <div className={isAuthenticated ? 'main-content' : 'full-width-content'} style={{ width: isAuthenticated ? 'calc(100% - 250px)' : '100%', minHeight: '100vh' }}>
+        <div className={isAuthenticated ? 'main-content' : 'full-width-content'} style={{ width: '100%', minHeight: '100vh' }}>
+          {isAuthenticated && <ShellTopBar />}
+          <div className="page-body">
           <Routes>
             {/* Public Login Route */}
             <Route path="/login" element={!isAuthenticated ? <Login /> : (user?.role === 'TEACHER' ? <Navigate to="/teacher/dashboard" /> : <Navigate to="/student/dashboard" />)} />
@@ -124,6 +134,7 @@ const AppContent: React.FC = () => {
             {/* Default Catch-All Route */}
             <Route path="*" element={<Navigate to="/login" replace />} />
           </Routes>
+          </div>
         </div>
       </div>
     </BrowserRouter>

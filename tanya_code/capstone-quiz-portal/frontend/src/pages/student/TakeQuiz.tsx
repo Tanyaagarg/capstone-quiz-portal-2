@@ -2,7 +2,6 @@ import React, { useEffect, useState, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 import client from '../../api/client';
-import { useAuth } from '../../context/AuthContext';
 
 interface Question {
   id: string;
@@ -41,7 +40,6 @@ interface QuestionStatus {
 export const TakeQuiz: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { user } = useAuth();
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -59,7 +57,7 @@ export const TakeQuiz: React.FC = () => {
   // Hints escalate per question: 1 = nudge, 2 = formula + first step, 3 = walk-through.
   const [hintLevels, setHintLevels] = useState<Record<string, number>>({});
 
-  const questionTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const questionTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     const startQuizSession = async () => {
@@ -272,14 +270,13 @@ export const TakeQuiz: React.FC = () => {
   const countNotAnswered = Object.values(qStatuses).filter((s) => s.state === 'NOT_ANSWERED').length;
   const countNotVisited = Object.values(qStatuses).filter((s) => s.state === 'NOT_VISITED').length;
   const countMarked = Object.values(qStatuses).filter((s) => s.state === 'MARKED_FOR_REVIEW').length;
-  const countAnsweredMarked = Object.values(qStatuses).filter((s) => s.state === 'ANSWERED_AND_MARKED').length;
 
   return (
     <div className="animate-fade-in" style={{ background: 'var(--color-bg)', minHeight: '100vh', color: 'var(--color-text)', fontFamily: 'var(--font-sans)', display: 'flex', flexDirection: 'column' }}>
       {/* Top Header Bar (NTA JEE Style) */}
       <header style={{ background: 'var(--color-surface)', borderBottom: '1px solid var(--color-border)', padding: '12px 24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', boxShadow: 'var(--shadow-sm)' }}>
         <div>
-          <div style={{ fontSize: '11px', fontWeight: 800, color: 'var(--color-accent-dark)', letterSpacing: '0.5px' }}>
+          <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--color-accent-dark)', letterSpacing: '0.5px' }}>
             NTA JEE MAINS SIMULATOR • CLASS 10 PHYSICS
           </div>
           <h2 style={{ fontSize: '18px', fontWeight: 700, margin: '2px 0 0 0', color: 'var(--color-text-dark)' }}>
@@ -293,12 +290,12 @@ export const TakeQuiz: React.FC = () => {
             <span style={{ fontSize: '16px' }}>⏱️</span>
             <div>
               <div style={{ fontSize: '10px', color: 'var(--color-text-light)', fontWeight: 700 }}>TIME REMAINING</div>
-              <div style={{ fontSize: '18px', fontWeight: 800, color: 'var(--color-accent-dark)' }}>{formatTimer(timeLeft)}</div>
+              <div style={{ fontSize: '18px', fontWeight: 700, color: 'var(--color-accent-dark)' }}>{formatTimer(timeLeft)}</div>
             </div>
           </div>
 
           <button onClick={() => setShowFormulaDrawer(!showFormulaDrawer)} className="btn btn-outline" style={{ fontSize: '13px' }}>
-            📐 Formulas & Constants
+            Formulas & Constants
           </button>
 
           <button onClick={handleTriggerAiHint} className="btn btn-primary" style={{ fontSize: '13px' }}>
@@ -314,7 +311,7 @@ export const TakeQuiz: React.FC = () => {
           <div>
             {/* Question Header */}
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px', paddingBottom: '16px', borderBottom: '1px solid var(--color-border)' }}>
-              <span style={{ fontSize: '18px', fontWeight: 800, color: 'var(--color-accent-dark)' }}>
+              <span style={{ fontSize: '18px', fontWeight: 700, color: 'var(--color-accent-dark)' }}>
                 Question {currentIndex + 1} of {quiz.questions.length}
               </span>
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -383,7 +380,7 @@ export const TakeQuiz: React.FC = () => {
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      fontWeight: 800,
+                      fontWeight: 700,
                       fontSize: '14px'
                     }}>
                       {opt.key}
@@ -399,7 +396,7 @@ export const TakeQuiz: React.FC = () => {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '20px', borderTop: '1px solid var(--color-border)' }}>
             <div style={{ display: 'flex', gap: '12px' }}>
               <button onClick={handleMarkForReview} className="btn" style={{ background: 'var(--color-primary-light)', color: 'var(--color-primary-dark)', border: '1px solid var(--color-primary)', fontSize: '14px' }}>
-                🟪 Mark for Review & Next
+                Mark for Review & Next
               </button>
               <button onClick={handleClearResponse} className="btn btn-outline" style={{ fontSize: '14px' }}>
                 Clear Response
@@ -420,7 +417,7 @@ export const TakeQuiz: React.FC = () => {
         {/* Right Panel: Official 5-State Question Palette */}
         <div style={{ width: '340px', background: 'var(--color-surface)', borderLeft: '1px solid var(--color-border)', padding: '24px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', boxShadow: '-4px 0 16px rgba(0,0,0,0.02)' }}>
           <div>
-            <h3 style={{ fontSize: '15px', fontWeight: 800, color: 'var(--color-text-dark)', marginBottom: '20px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+            <h3 style={{ fontSize: '15px', fontWeight: 700, color: 'var(--color-text-dark)', marginBottom: '20px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
               Question Palette
             </h3>
 
@@ -463,7 +460,7 @@ export const TakeQuiz: React.FC = () => {
                       borderRadius: '10px',
                       background: bg,
                       color: textColor,
-                      fontWeight: 800,
+                      fontWeight: 700,
                       fontSize: '14px',
                       border: isCurrent ? '2px solid var(--color-text-dark)' : '1px solid var(--color-border)',
                       boxShadow: isCurrent ? 'var(--shadow-md)' : 'none',
@@ -479,7 +476,7 @@ export const TakeQuiz: React.FC = () => {
           </div>
 
           <div style={{ borderTop: '1px solid var(--color-border)', paddingTop: '20px' }}>
-            <button onClick={handleFinalSubmit} className="btn btn-danger" style={{ width: '100%', padding: '14px', fontWeight: 800, fontSize: '14px' }}>
+            <button onClick={handleFinalSubmit} className="btn btn-danger" style={{ width: '100%', padding: '14px', fontWeight: 700, fontSize: '14px' }}>
               Finish & Submit Exam
             </button>
           </div>
@@ -490,18 +487,18 @@ export const TakeQuiz: React.FC = () => {
       {showFormulaDrawer && (
         <div style={{ position: 'fixed', top: 0, right: 0, width: '400px', height: '100vh', background: 'var(--glass-bg)', borderLeft: '1px solid var(--color-border)', padding: '32px', zIndex: 1000, overflowY: 'auto', backdropFilter: 'blur(24px)', boxShadow: '-10px 0 30px rgba(0,0,0,0.1)' }} className="animate-fade-in">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
-            <h3 style={{ fontSize: '18px', color: 'var(--color-accent-dark)', fontWeight: 800 }}>📐 Class 10 Physics Formulas</h3>
+            <h3 style={{ fontSize: '18px', color: 'var(--color-accent-dark)', fontWeight: 700 }}>Class 10 Physics Formulas</h3>
             <button onClick={() => setShowFormulaDrawer(false)} className="btn btn-outline" style={{ padding: '6px 12px' }}>✕</button>
           </div>
           <div style={{ fontSize: '14px', color: 'var(--color-text)', lineHeight: 1.8 }}>
-            <h4 style={{ color: 'var(--color-text-dark)', marginTop: '16px', fontWeight: 700 }}>⚡ Electricity</h4>
+            <h4 style={{ color: 'var(--color-text-dark)', marginTop: '16px', fontWeight: 700 }}>Electricity</h4>
             <p>• Ohm's Law: <code style={{background:'var(--color-surface)', padding:'2px 6px', borderRadius:'4px'}}>V = I × R</code></p>
             <p>• Resistance in Series: <code style={{background:'var(--color-surface)', padding:'2px 6px', borderRadius:'4px'}}>R_s = R₁ + R₂ + R₃</code></p>
             <p>• Resistance in Parallel: <code style={{background:'var(--color-surface)', padding:'2px 6px', borderRadius:'4px'}}>1/R_p = 1/R₁ + 1/R₂</code></p>
             <p>• Electric Power: <code style={{background:'var(--color-surface)', padding:'2px 6px', borderRadius:'4px'}}>P = V × I = I²R = V²/R</code></p>
             <p>• Joule's Heating: <code style={{background:'var(--color-surface)', padding:'2px 6px', borderRadius:'4px'}}>H = I² × R × t</code></p>
 
-            <h4 style={{ color: 'var(--color-text-dark)', marginTop: '24px', fontWeight: 700 }}>💡 Optics</h4>
+            <h4 style={{ color: 'var(--color-text-dark)', marginTop: '24px', fontWeight: 700 }}>Optics</h4>
             <p>• Mirror Formula: <code style={{background:'var(--color-surface)', padding:'2px 6px', borderRadius:'4px'}}>1/f = 1/v + 1/u</code></p>
             <p>• Lens Formula: <code style={{background:'var(--color-surface)', padding:'2px 6px', borderRadius:'4px'}}>1/f = 1/v - 1/u</code></p>
             <p>• Power of Lens: <code style={{background:'var(--color-surface)', padding:'2px 6px', borderRadius:'4px'}}>P = 1 / f (in m)</code></p>
@@ -517,7 +514,7 @@ export const TakeQuiz: React.FC = () => {
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                 <span style={{ fontSize: '24px' }}>🤖</span>
-                <h3 style={{ fontSize: '18px', color: 'var(--color-primary-dark)', margin: 0, fontWeight: 800 }}>Socratic AI Physics Tutor</h3>
+                <h3 style={{ fontSize: '18px', color: 'var(--color-primary-dark)', margin: 0, fontWeight: 700 }}>Socratic AI Physics Tutor</h3>
               </div>
               <button onClick={() => setShowAiDrawer(false)} className="btn btn-outline" style={{ padding: '6px 12px' }}>✕</button>
             </div>
@@ -534,12 +531,12 @@ export const TakeQuiz: React.FC = () => {
 
                 {aiSources.length > 0 && (
                   <div>
-                    <h4 style={{ fontSize: '12.5px', color: 'var(--color-text-light)', textTransform: 'uppercase', marginBottom: '12px', fontWeight: 800 }}>
-                      📌 Grounded NCERT Textbook Sources
+                    <h4 style={{ fontSize: '12.5px', color: 'var(--color-text-light)', textTransform: 'uppercase', marginBottom: '12px', fontWeight: 700 }}>
+                      Grounded NCERT Textbook Sources
                     </h4>
                     {aiSources.map((src, i) => (
                       <div key={i} style={{ background: 'var(--color-surface)', borderRadius: '12px', padding: '14px 16px', fontSize: '13px', color: 'var(--color-text)', marginBottom: '12px', borderLeft: '4px solid var(--color-accent)', boxShadow: 'var(--shadow-sm)' }}>
-                        <div style={{ fontWeight: 800, color: 'var(--color-accent-dark)' }}>{src.title}</div>
+                        <div style={{ fontWeight: 700, color: 'var(--color-accent-dark)' }}>{src.title}</div>
                         <div style={{ fontStyle: 'italic', margin: '6px 0', lineHeight: 1.5 }}>"{src.excerpt}"</div>
                         {src.page && <div style={{ fontSize: '11px', color: 'var(--color-text-light)', fontWeight: 600 }}>{src.page}</div>}
                       </div>
