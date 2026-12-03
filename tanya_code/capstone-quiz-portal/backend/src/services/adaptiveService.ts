@@ -35,6 +35,8 @@ export interface DetailedEvaluationPayload {
   questionText: string;
   selectedAnswer: string;
   correctAnswer: string;
+  selectedAnswerText?: string;
+  correctAnswerText?: string;
   isCorrect: boolean;
   currentTheta: number;
   masteryProbability: number;
