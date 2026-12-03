@@ -104,7 +104,7 @@ export const AiTutor: React.FC = () => {
     handleSendMessage(inputValue);
   };
 
-  const handleExplainAgain = (precedingTopic: string) => {
+  const handleExplainAgain = (_precedingTopic: string) => {
     const prompt = `Can you explain that again but in even simpler terms? Provide a real-life analogy.`;
     handleSendMessage(prompt);
   };

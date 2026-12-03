@@ -246,7 +246,7 @@ export const Analytics: React.FC = () => {
                               {att.questions.map((q, idx) => (
                                 <tr key={q.questionId}>
                                   <td>
-                                    <div style={{ fontWeight: 600, fontSize: '13px', maxStringLength: '200px' }}>
+                                    <div style={{ fontWeight: 600, fontSize: '13px', maxWidth: '200px' }}>
                                       Q{idx + 1}. {q.questionText}
                                     </div>
                                   </td>

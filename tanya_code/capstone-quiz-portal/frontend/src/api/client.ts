@@ -1,6 +1,19 @@
 import axios from 'axios';
 
-const API_BASE_URL = 'http://localhost:5000/api';
+/**
+ * Backend location.
+ * - Local dev: defaults to http://localhost:5000
+ * - Production: set VITE_API_URL at build time, either a full URL
+ *   (https://my-api.onrender.com) or a bare host (my-api.onrender.com).
+ */
+const rawApi = (import.meta.env.VITE_API_URL as string | undefined)?.trim().replace(/\/+$/, '');
+export const SERVER_ORIGIN = !rawApi
+  ? 'http://localhost:5000'
+  : /^https?:\/\//.test(rawApi)
+    ? rawApi.replace(/\/api$/, '')
+    : `https://${rawApi.replace(/\/api$/, '')}`;
+
+const API_BASE_URL = `${SERVER_ORIGIN}/api`;
 
 const client = axios.create({
   baseURL: API_BASE_URL,

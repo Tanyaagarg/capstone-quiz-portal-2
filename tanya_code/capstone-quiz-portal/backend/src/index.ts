@@ -15,8 +15,11 @@ const app = express();
 const PORT = process.env.PORT || 5000;
 
 // Enable CORS
+// CORS_ORIGIN: comma-separated list of allowed site URLs (e.g. https://synapse.onrender.com).
+// Unset = allow any origin, which is fine for local development and demos.
+const allowedOrigins = (process.env.CORS_ORIGIN || '').split(',').map((o) => o.trim()).filter(Boolean);
 app.use(cors({
-  origin: '*', // Allow all origins for simplicity in development, restrict in production
+  origin: allowedOrigins.length ? allowedOrigins : '*',
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization']
 }));

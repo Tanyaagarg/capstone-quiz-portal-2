@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import client from '../../api/client';
-import { useAuth } from '../../context/AuthContext';
 
 function masteryColor(pct: number): string {
   if (pct >= 80) return 'var(--mastery-100)';
@@ -31,7 +30,6 @@ interface ChapterInfo { id: string; name: string; topics: TopicInfo[]; }
 
 export const StudentChapters: React.FC = () => {
   const navigate = useNavigate();
-  const { user } = useAuth();
   const [chapters, setChapters] = useState<ChapterInfo[]>([]);
   const [expandedChapters, setExpandedChapters] = useState<{ [id: string]: boolean }>({});
   const [learnedTopics, setLearnedTopics] = useState<string[]>([]);
