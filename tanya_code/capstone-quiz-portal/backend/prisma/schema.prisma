@@ -54,6 +54,7 @@ model Topic {
   requiredBy    TopicPrerequisite[]  @relation("TopicRequiredBy")
   mastery       TopicMastery[]
   masteryEvents TopicMasteryEvent[]
+  concepts      Concept[]
   createdAt     DateTime             @default(now())
   updatedAt     DateTime             @updatedAt
 
@@ -203,4 +204,38 @@ model TopicMasteryEvent {
 
   @@unique([quizAttemptId, topicId])
   @@index([userId, topicId, createdAt])
+}
+
+// Concept layer of the knowledge graph (Synapse_KG_Concepts.xlsx, NCERT Class 10):
+// each concept belongs to one portal Topic; prerequisite edges are concept-level.
+model Concept {
+  id              String                @id @default(uuid())
+  code            String                @unique // workbook concept_id, e.g. "E13"
+  name            String
+  topicId         String
+  topic           Topic                 @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  ncertSection    String?
+  description     String?
+  formula         String?
+  unit            String?
+  bloomLevel      String?
+  difficultyLevel Int?
+  conceptType     String?               // atomic | law | derived | rule | instrument | experiment
+  misconception   String?
+  prerequisites   ConceptPrerequisite[] @relation("ConceptPrerequisites")
+  requiredBy      ConceptPrerequisite[] @relation("ConceptRequiredBy")
+  createdAt       DateTime              @default(now())
+  updatedAt       DateTime              @updatedAt
+}
+
+model ConceptPrerequisite {
+  id             String  @id @default(uuid())
+  conceptId      String
+  concept        Concept @relation("ConceptPrerequisites", fields: [conceptId], references: [id], onDelete: Cascade)
+  prerequisiteId String
+  prerequisite   Concept @relation("ConceptRequiredBy", fields: [prerequisiteId], references: [id], onDelete: Cascade)
+  strength       Float   @default(1.0)
+  note           String?
+
+  @@unique([conceptId, prerequisiteId])
 }

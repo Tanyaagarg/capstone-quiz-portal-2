@@ -3,6 +3,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 import client from '../../api/client';
 import LearningPathPanel from '../../components/LearningPathPanel';
+import ConceptsPanel from '../../components/ConceptsPanel';
 
 // ── Types ─────────────────────────────────────
 interface TopicContent { learnText: string; notes: string; examples: string; formula: string; }
@@ -197,6 +198,7 @@ export const StudyConcept: React.FC = () => {
 
       {/* ── Learning path (multi-hop prerequisites) ── */}
       {topicId && <LearningPathPanel topicId={topicId} />}
+      {topicId && <ConceptsPanel topicId={topicId} />}
 
       {/* ── XP Burst ────────────────────────── */}
       {showXpBurst && (

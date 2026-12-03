@@ -27,6 +27,7 @@ import {
 import { getKnowledgeGraph, getStudentKnowledgeGraph } from '../controllers/knowledgeGraphController';
 import { getTopicLearningPath, getLearningRecommendations, getNextQuiz } from '../controllers/learningPathController';
 import { getMasteryHistoryHandler } from '../controllers/masteryController';
+import { getConceptsForTopic, getConceptGraphHandler } from '../controllers/conceptController';
 import { authenticateJWT, requireTeacher, requireStudent } from '../middleware/auth';
 import { upload } from '../middleware/upload';
 
@@ -101,5 +102,9 @@ router.get('/next-quiz/student/:studentId', authenticateJWT, requireTeacher, get
 // BKT mastery over time (TopicMasteryEvent)
 router.get('/mastery/history/me', authenticateJWT, requireStudent, getMasteryHistoryHandler);
 router.get('/mastery/history/student/:studentId', authenticateJWT, requireTeacher, getMasteryHistoryHandler);
+
+// Concept layer of the knowledge graph
+router.get('/concepts/graph', authenticateJWT, getConceptGraphHandler);
+router.get('/concepts/topic/:topicId', authenticateJWT, getConceptsForTopic);
 
 export default router;
