@@ -157,7 +157,7 @@ export const StudentSkillTree: React.FC = () => {
   const totalCount = nodes.length;
 
   return (
-    <div className="animate-fade-in" style={{ padding: '28px 32px', height: 'calc(100vh - 40px)', display: 'flex', flexDirection: 'column' }}>
+    <div className="page animate-fade-in" style={{ height: 'calc(100vh - 60px)', display: 'flex', flexDirection: 'column', paddingBottom: '24px', maxWidth: 'none' }}>
 
       {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '16px', flexWrap: 'wrap', gap: '12px' }}>

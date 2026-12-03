@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import client from '../api/client';
+import { IconAtom, IconChart, IconSpark, IconShield, IconBook, IconUser } from '../components/Icons';
 
 export const Login: React.FC = () => {
   const [isRegister, setIsRegister] = useState(false);
@@ -36,7 +37,7 @@ export const Login: React.FC = () => {
     try {
       if (isRegister) {
         const res = await client.post('/auth/signup', { username, email, password, role });
-        setSuccess('Account created! Launching Synapse...');
+        setSuccess('Account created. Taking you to your dashboard…');
         setTimeout(() => {
           login(res.data.token, res.data.user);
           navigate(res.data.user.role === 'TEACHER' ? '/teacher/dashboard' : '/student/dashboard');
@@ -54,155 +55,126 @@ export const Login: React.FC = () => {
   };
 
   return (
-    <div className="login-container animate-fade-in">
-      <div style={{ position: 'relative', zIndex: 1, width: '100%', maxWidth: '460px' }}>
-        <div className="login-card animate-fade-up">
-          {/* Brand Header */}
-          <div className="login-brand">
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '10px', padding: '6px 16px', borderRadius: '20px', background: 'var(--color-primary-light)', border: '1px solid var(--color-primary-light)', marginBottom: '16px' }}>
-              <span style={{ fontSize: '20px' }}>⚛️</span>
-              <span style={{ fontSize: '13px', fontWeight: 800, color: 'var(--color-primary)', letterSpacing: '1px' }}>SYNAPSE PHYSICS</span>
-            </div>
-            <h1 className="header-title" style={{ color: 'var(--color-text-dark)' }}>
-              {isRegister ? 'Create Account' : 'Welcome Back'}
-            </h1>
-            <p style={{ fontSize: '14px', color: 'var(--color-text-light)', marginTop: '8px' }}>
-              {isRegister
-                ? 'Join the Class 10 Physics adaptive learning platform'
-                : 'Adaptive Class 10 Physics Learning — Powered by IRT & BKT'}
-            </p>
+    <div className="auth-shell animate-fade-in">
+      {/* ── Brand panel ─────────────────────────────── */}
+      <aside className="auth-aside">
+        <svg className="auth-orbit" viewBox="0 0 200 200" fill="none" stroke="rgba(224,174,102,0.35)" strokeWidth="0.5" aria-hidden>
+          <ellipse cx="100" cy="100" rx="95" ry="38" />
+          <ellipse cx="100" cy="100" rx="95" ry="38" transform="rotate(60 100 100)" />
+          <ellipse cx="100" cy="100" rx="95" ry="38" transform="rotate(120 100 100)" />
+          <circle cx="100" cy="100" r="5" fill="rgba(224,174,102,0.5)" stroke="none" />
+        </svg>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <span className="brand-mark"><IconAtom size={18} /></span>
+          <div>
+            <div className="brand-name">Synapse</div>
+            <div className="brand-sub">Physics · Class 10</div>
           </div>
+        </div>
 
-          {error && <div className="alert alert-danger" style={{ marginBottom: '20px' }}>{error}</div>}
-          {success && <div className="alert alert-success" style={{ marginBottom: '20px' }}>{success}</div>}
-
-          <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            {isRegister && (
-              <div className="form-group">
-                <label className="form-label">Username</label>
-                <input
-                  type="text"
-                  className="form-input"
-                  placeholder="e.g. arjun_class10"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  required
-                />
-              </div>
-            )}
-
-            {isRegister ? (
-              <div className="form-group">
-                <label className="form-label">School Email Address</label>
-                <input
-                  type="email"
-                  className="form-input"
-                  placeholder="student@school.edu.in"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                />
-              </div>
-            ) : (
-              <div className="form-group">
-                <label className="form-label">Email or Username</label>
-                <input
-                  type="text"
-                  className="form-input"
-                  placeholder="Enter your email or username"
-                  value={loginIdentifier}
-                  onChange={(e) => setLoginIdentifier(e.target.value)}
-                  required
-                />
-              </div>
-            )}
-
-            <div className="form-group">
-              <label className="form-label">Password</label>
-              <input
-                type="password"
-                className="form-input"
-                placeholder="••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-              />
+        <div>
+          <h2 className="auth-quote">Physics that adapts to <em>how you learn.</em></h2>
+          <div className="auth-features">
+            <div className="auth-feature">
+              <span className="auth-feature-icon"><IconChart size={15} /></span>
+              <span><strong>Adaptive mastery tracking</strong>IRT ability scores and BKT mastery update after every answer.</span>
             </div>
+            <div className="auth-feature">
+              <span className="auth-feature-icon"><IconSpark size={15} /></span>
+              <span><strong>An AI tutor grounded in NCERT</strong>Socratic hints that point you to the concept, not just the answer.</span>
+            </div>
+            <div className="auth-feature">
+              <span className="auth-feature-icon"><IconShield size={15} /></span>
+              <span><strong>Built for the classroom</strong>Teachers see class-wide gaps and generate PTM reports in one click.</span>
+            </div>
+          </div>
+        </div>
 
+        <div className="auth-foot">© {new Date().getFullYear()} Synapse Physics · NCERT-aligned curriculum</div>
+      </aside>
+
+      {/* ── Form ─────────────────────────────────────── */}
+      <main className="auth-main">
+        <div className="auth-card animate-fade-up">
+          <div className="eyebrow" style={{ marginBottom: 10 }}>{isRegister ? 'Get started' : 'Sign in'}</div>
+          <h1 className="header-title" style={{ fontSize: 30 }}>
+            {isRegister ? 'Create your account' : 'Welcome back'}
+          </h1>
+          <p className="header-subtitle" style={{ marginBottom: 28 }}>
+            {isRegister
+              ? 'Join the Class 10 Physics adaptive learning platform.'
+              : 'Sign in to continue where you left off.'}
+          </p>
+
+          {error && <div className="alert alert-danger" style={{ marginBottom: 20 }}>{error}</div>}
+          {success && <div className="alert alert-success" style={{ marginBottom: 20 }}>{success}</div>}
+
+          <form onSubmit={handleSubmit}>
             {isRegister && (
               <div className="form-group">
-                <label className="form-label">I am a</label>
-                <div style={{ display: 'flex', gap: '12px' }}>
-                  <button
-                    type="button"
-                    onClick={() => setRole('STUDENT')}
-                    style={{
-                      flex: 1, padding: '12px', borderRadius: '12px', fontWeight: 700, fontSize: '14px', cursor: 'pointer',
-                      background: role === 'STUDENT' ? 'linear-gradient(135deg, var(--color-primary), var(--color-accent))' : 'var(--color-surface)',
-                      color: role === 'STUDENT' ? 'var(--color-text-inverse)' : 'var(--color-text-light)',
-                      border: role === 'STUDENT' ? 'none' : '1px solid var(--color-border)',
-                      boxShadow: role === 'STUDENT' ? 'var(--shadow-md)' : 'none',
-                      transition: 'all 0.2s ease'
-                    }}
-                  >
-                    📚 Student
+                <label className="form-label" htmlFor="role">I am a</label>
+                <div className="segmented" id="role" role="radiogroup">
+                  <button type="button" role="radio" aria-checked={role === 'STUDENT'} className={role === 'STUDENT' ? 'active' : ''} onClick={() => setRole('STUDENT')}>
+                    <IconBook size={15} /> Student
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => setRole('TEACHER')}
-                    style={{
-                      flex: 1, padding: '12px', borderRadius: '12px', fontWeight: 700, fontSize: '14px', cursor: 'pointer',
-                      background: role === 'TEACHER' ? 'linear-gradient(135deg, var(--color-secondary), var(--color-danger))' : 'var(--color-surface)',
-                      color: role === 'TEACHER' ? 'var(--color-text-inverse)' : 'var(--color-text-light)',
-                      border: role === 'TEACHER' ? 'none' : '1px solid var(--color-border)',
-                      boxShadow: role === 'TEACHER' ? 'var(--shadow-md)' : 'none',
-                      transition: 'all 0.2s ease'
-                    }}
-                  >
-                    👩‍🏫 Teacher
+                  <button type="button" role="radio" aria-checked={role === 'TEACHER'} className={role === 'TEACHER' ? 'active' : ''} onClick={() => setRole('TEACHER')}>
+                    <IconUser size={15} /> Teacher
                   </button>
                 </div>
               </div>
             )}
 
-            <button
-              type="submit"
-              className="btn btn-primary"
-              style={{ width: '100%', padding: '14px', marginTop: '8px', fontSize: '15px' }}
-              disabled={submitting}
-            >
-              {submitting ? '⏳ Launching Synapse...' : isRegister ? '🚀 Create Account' : '⚡ Enter Platform'}
+            {isRegister && (
+              <div className="form-group">
+                <label className="form-label" htmlFor="username">Username</label>
+                <input id="username" type="text" className="form-input" placeholder="e.g. arjun_class10"
+                  value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" required />
+              </div>
+            )}
+
+            {isRegister ? (
+              <div className="form-group">
+                <label className="form-label" htmlFor="email">School email</label>
+                <input id="email" type="email" className="form-input" placeholder="you@school.edu.in"
+                  value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required />
+              </div>
+            ) : (
+              <div className="form-group">
+                <label className="form-label" htmlFor="identifier">Email or username</label>
+                <input id="identifier" type="text" className="form-input" placeholder="you@school.edu.in"
+                  value={loginIdentifier} onChange={(e) => setLoginIdentifier(e.target.value)} autoComplete="username" required />
+              </div>
+            )}
+
+            <div className="form-group">
+              <label className="form-label" htmlFor="password">Password</label>
+              <input id="password" type="password" className="form-input" placeholder="Enter your password"
+                value={password} onChange={(e) => setPassword(e.target.value)}
+                autoComplete={isRegister ? 'new-password' : 'current-password'} required />
+            </div>
+
+            <button type="submit" className="btn btn-primary" style={{ width: '100%', height: 44, marginTop: 6, fontSize: 14 }} disabled={submitting}>
+              {submitting ? 'Please wait…' : isRegister ? 'Create account' : 'Sign in'}
             </button>
           </form>
 
-          {/* Quick Test Credentials hint */}
           {!isRegister && (
-            <div style={{ marginTop: '24px', padding: '16px', borderRadius: '12px', background: 'var(--color-surface-2)', border: '1px solid var(--color-border)' }}>
-              <div style={{ fontSize: '12px', fontWeight: 800, color: 'var(--color-text-light)', marginBottom: '8px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                🔑 Test Credentials
-              </div>
-              <div style={{ fontSize: '13px', color: 'var(--color-text)', lineHeight: 1.6 }}>
-                <strong style={{ color: 'var(--color-text-dark)' }}>Student:</strong> student@quiz.com / password123<br/>
-                <strong style={{ color: 'var(--color-text-dark)' }}>Teacher:</strong> teacher@quiz.com / password123
-              </div>
+            <div className="demo-box">
+              <div style={{ fontWeight: 600, color: 'var(--ink-soft)', marginBottom: 4 }}>Demo accounts</div>
+              Student — <code>student@quiz.com</code> / <code>password123</code><br />
+              Teacher — <code>teacher@quiz.com</code> / <code>password123</code>
             </div>
           )}
 
-          <div style={{ textAlign: 'center', marginTop: '24px' }}>
-            <button
-              onClick={handleToggle}
-              style={{
-                background: 'none', border: 'none', cursor: 'pointer',
-                color: 'var(--color-primary)', fontWeight: 700, fontSize: '14px',
-                fontFamily: 'var(--font-sans)',
-                transition: 'var(--transition-smooth)'
-              }}
-            >
-              {isRegister ? '← Already have an account? Log in' : "New to Synapse? Create account →"}
+          <p style={{ textAlign: 'center', marginTop: 24, fontSize: 13.5, color: 'var(--ink-muted)' }}>
+            {isRegister ? 'Already have an account? ' : 'New to Synapse? '}
+            <button type="button" className="link-btn" onClick={handleToggle}>
+              {isRegister ? 'Sign in' : 'Create an account'}
             </button>
-          </div>
+          </p>
         </div>
-      </div>
+      </main>
     </div>
   );
 };

@@ -102,7 +102,7 @@ export const StudentChapters: React.FC = () => {
   if (error) return <div className="alert alert-danger" style={{ margin: '40px' }}>{error}</div>;
 
   return (
-    <div style={{ padding: '32px 36px', maxWidth: '1100px' }}>
+    <div className="page animate-fade-in">
       <div style={{ marginBottom: '28px' }}>
         <h1 className="display-heading">My Modules</h1>
         <p style={{ color: 'var(--ink-muted)', fontSize: '14px', marginTop: '6px' }}>
@@ -181,7 +181,7 @@ export const StudentChapters: React.FC = () => {
                                     color: learned ? '#047857' : 'var(--ink-muted)',
                                     border: `1px solid ${learned ? 'rgba(5,150,105,0.2)' : 'var(--border)'}`
                                   }}>
-                                    {learned ? '✓ Learned' : '📖 Learn first'}
+                                    {learned ? '✓ Learned' : 'Learn first'}
                                   </span>
                                   {hasQuiz && (
                                     <span style={{
@@ -217,7 +217,7 @@ export const StudentChapters: React.FC = () => {
                                   style={{ flex: 1, fontSize: '12.5px', padding: '8px 12px' }}
                                   onClick={() => navigate(`/student/study/${topic.id}`)}
                                 >
-                                  {learned ? '→ Open Module' : '📖 Start Learning'}
+                                  {learned ? '→ Open Module' : 'Start Learning'}
                                 </button>
                                 {hasQuiz && learned && (
                                   <button
