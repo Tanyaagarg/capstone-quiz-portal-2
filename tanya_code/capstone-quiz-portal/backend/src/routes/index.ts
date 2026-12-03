@@ -26,6 +26,7 @@ import {
 } from '../controllers/analyticsController';
 import { getKnowledgeGraph, getStudentKnowledgeGraph } from '../controllers/knowledgeGraphController';
 import { getTopicLearningPath, getLearningRecommendations, getNextQuiz } from '../controllers/learningPathController';
+import { getMasteryHistoryHandler } from '../controllers/masteryController';
 import { authenticateJWT, requireTeacher, requireStudent } from '../middleware/auth';
 import { upload } from '../middleware/upload';
 
@@ -96,5 +97,9 @@ router.get('/learning-path/student/:studentId/:topicId', authenticateJWT, requir
 // Next quiz: IRT information x BKT need, prerequisites respected
 router.get('/next-quiz/me', authenticateJWT, requireStudent, getNextQuiz);
 router.get('/next-quiz/student/:studentId', authenticateJWT, requireTeacher, getNextQuiz);
+
+// BKT mastery over time (TopicMasteryEvent)
+router.get('/mastery/history/me', authenticateJWT, requireStudent, getMasteryHistoryHandler);
+router.get('/mastery/history/student/:studentId', authenticateJWT, requireTeacher, getMasteryHistoryHandler);
 
 export default router;

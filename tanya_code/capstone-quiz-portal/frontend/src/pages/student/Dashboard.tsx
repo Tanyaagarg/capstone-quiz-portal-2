@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import client from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 import RecommendedNext from '../../components/RecommendedNext';
+import MasteryHistoryChart from '../../components/MasteryHistoryChart';
 
 // ── Mastery color ramp helper ─────────────────
 function masteryColor(pct: number): string {
@@ -198,6 +199,9 @@ export const StudentDashboard: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* ── Mastery over time (BKT) ── */}
+      <MasteryHistoryChart />
 
       {/* ── Module Progress ───────────────────── */}
       <h2 className="section-heading" style={{ marginBottom: '16px' }} id="modules">

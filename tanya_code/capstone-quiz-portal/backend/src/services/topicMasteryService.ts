@@ -155,3 +155,68 @@ export async function getClassTopicMasteryMap(): Promise<Map<string, TopicMaster
   });
   return out;
 }
+
+export interface MasteryPoint {
+  at: string; // ISO time
+  pKnown: number; // 0–1
+  kind: 'start' | 'attempt'; // start = prior before the first attempt (IRT-seeded or stored)
+  attemptId?: string;
+  itemsAnswered?: number;
+  correctAnswers?: number;
+}
+
+/**
+ * BKT mastery over time for one student, one series per topic: the prior
+ * before the first recorded attempt, then P(known) after each attempt.
+ * Topics most recently updated come first.
+ */
+export async function getMasteryHistory(userId: string) {
+  const events = await prisma.topicMasteryEvent.findMany({
+    where: { userId },
+    orderBy: { createdAt: 'asc' },
+    include: {
+      topic: { select: { name: true, chapter: { select: { name: true } } } },
+      quizAttempt: { select: { submittedAt: true, startedAt: true } }
+    }
+  });
+
+  const byTopic = new Map<string, { topicName: string; chapterName: string; points: MasteryPoint[]; seeded: boolean }>();
+  for (const e of events) {
+    const at = (e.quizAttempt.submittedAt || e.createdAt).toISOString();
+    let t = byTopic.get(e.topicId);
+    if (!t) {
+      t = { topicName: e.topic.name, chapterName: e.topic.chapter.name, points: [], seeded: e.seededFromIrt };
+      t.points.push({ at: (e.quizAttempt.startedAt || e.createdAt).toISOString(), pKnown: round4(e.pKnownBefore), kind: 'start' });
+      byTopic.set(e.topicId, t);
+    }
+    t.points.push({
+      at,
+      pKnown: round4(e.pKnownAfter),
+      kind: 'attempt',
+      attemptId: e.quizAttemptId,
+      itemsAnswered: e.itemsAnswered,
+      correctAnswers: e.correctAnswers
+    });
+  }
+
+  const topics = [...byTopic.entries()].map(([topicId, t]) => {
+    const last = t.points[t.points.length - 1];
+    return {
+      topicId,
+      topicName: t.topicName,
+      chapterName: t.chapterName,
+      startSeededFromIrt: t.seeded,
+      current: last.pKnown,
+      status: masteryStatus(last.pKnown, 'bkt'),
+      lastUpdated: last.at,
+      points: t.points
+    };
+  });
+  topics.sort((a, b) => b.lastUpdated.localeCompare(a.lastUpdated));
+
+  return { masteryThreshold: BKT_MASTERED, progressingThreshold: BKT_PROGRESSING, topics };
+}
+
+function round4(x: number) {
+  return Math.round(x * 10000) / 10000;
+}
