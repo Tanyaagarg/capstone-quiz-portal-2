@@ -1,7 +1,6 @@
 import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import client from '../../api/client';
-import { useAuth } from '../../context/AuthContext';
 
 // ── Types ─────────────────────────────────────
 interface TopicContent { learnText: string; notes: string; examples: string; formula: string; }
@@ -23,19 +22,10 @@ function masteryColor(pct: number): string {
   return 'var(--mastery-0)';
 }
 
-function renderContent(text: string) {
-  return text.split('\n').map((line, i) => (
-    <p key={i} style={{ marginBottom: '10px', lineHeight: 1.7, fontSize: '14.5px', color: 'var(--ink-soft)' }}>
-      {line}
-    </p>
-  ));
-}
-
 // ── Component ─────────────────────────────────
 export const StudyConcept: React.FC = () => {
   const { topicId } = useParams<{ topicId: string }>();
   const navigate = useNavigate();
-  const { user } = useAuth();
 
   const [content, setContent] = useState<TopicContent | null>(null);
   const [topicDetail, setTopicDetail] = useState<TopicDetail | null>(null);

@@ -5,6 +5,11 @@ interface User {
   username: string;
   email: string;
   role: 'STUDENT' | 'TEACHER';
+  xp?: number;
+  learningStyle?: string;
+  readingSpeed?: string;
+  workingMemory?: string;
+  processingSpeed?: string;
 }
 
 interface AuthContextType {

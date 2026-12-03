@@ -1,7 +1,6 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import client from '../../api/client';
-import { useAuth } from '../../context/AuthContext';
 
 interface Question {
   id: string;
@@ -39,7 +38,6 @@ interface QuestionStatus {
 export const TakeQuiz: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { user } = useAuth();
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -55,7 +53,7 @@ export const TakeQuiz: React.FC = () => {
   const [aiLoading, setAiLoading] = useState(false);
   const [aiSources, setAiSources] = useState<any[]>([]);
 
-  const questionTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const questionTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     const startQuizSession = async () => {
@@ -261,7 +259,6 @@ export const TakeQuiz: React.FC = () => {
   const countNotAnswered = Object.values(qStatuses).filter((s) => s.state === 'NOT_ANSWERED').length;
   const countNotVisited = Object.values(qStatuses).filter((s) => s.state === 'NOT_VISITED').length;
   const countMarked = Object.values(qStatuses).filter((s) => s.state === 'MARKED_FOR_REVIEW').length;
-  const countAnsweredMarked = Object.values(qStatuses).filter((s) => s.state === 'ANSWERED_AND_MARKED').length;
 
   return (
     <div className="animate-fade-in" style={{ background: 'var(--color-bg)', minHeight: '100vh', color: 'var(--color-text)', fontFamily: 'var(--font-sans)', display: 'flex', flexDirection: 'column' }}>

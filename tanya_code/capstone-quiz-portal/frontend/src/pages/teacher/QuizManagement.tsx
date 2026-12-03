@@ -39,8 +39,8 @@ interface Quiz {
 export const QuizManagement: React.FC = () => {
   const [chapters, setChapters] = useState<Chapter[]>([]);
   const [quizzes, setQuizzes] = useState<Quiz[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [, setLoading] = useState(true);
+  const [, setError] = useState('');
 
   // 1. Create Quiz State
   const [title, setTitle] = useState('');

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import client from '../../api/client';
+import client, { SERVER_ORIGIN } from '../../api/client';
 
 interface Topic {
   id: string;
@@ -15,7 +15,7 @@ interface Chapter {
 export const ChapterManagement: React.FC = () => {
   const [chapters, setChapters] = useState<Chapter[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [, setError] = useState('');
   
   // Manual additions state
   const [newChapterName, setNewChapterName] = useState('');
@@ -214,7 +214,7 @@ export const ChapterManagement: React.FC = () => {
             Upload a spreadsheet containing your syllabus chapters, topics, difficulty levels, options, and study contents.
             You can download the template here:{' '}
             <a
-              href="http://localhost:5000/uploads/sample_template.xlsx"
+              href={`${SERVER_ORIGIN}/uploads/sample_template.xlsx`}
               className="link"
               style={{ fontWeight: 700, color: 'var(--color-primary)', textDecoration: 'none' }}
               download

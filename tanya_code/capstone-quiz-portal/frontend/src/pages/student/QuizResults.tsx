@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, Link, useLocation } from 'react-router-dom';
-import client from '../../api/client';
+import client, { SERVER_ORIGIN } from '../../api/client';
 import ReactMarkdown from 'react-markdown';
 
 interface ResponseItem {
@@ -9,6 +9,7 @@ interface ResponseItem {
   timeSpent: number;
   answerChanges: number;
   question: {
+    id: string;
     text: string;
     optionA: string;
     optionB: string;
@@ -298,7 +299,7 @@ export const QuizResults: React.FC = () => {
               {resp.question.imageUrl && (
                 <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '16px' }}>
                   <img
-                    src={`http://localhost:5000${resp.question.imageUrl}`}
+                    src={`${SERVER_ORIGIN}${resp.question.imageUrl}`}
                     alt="Question Diagram"
                     style={{
                       maxWidth: '100%',
