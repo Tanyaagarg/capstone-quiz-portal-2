@@ -58,7 +58,7 @@ export const StudentChapters: React.FC = () => {
         setLearnedTopics(dash.learnedTopics || []);
         const mMap: Record<string, number> = {};
         [...(dash.strongTopics || []), ...(dash.weakTopics || []), ...(dash.improvingTopics || [])].forEach((t: any) => {
-          mMap[t.topicId] = t.averageScore;
+          mMap[t.topicId] = t.mastery ?? t.averageScore;
         });
         setTopicMastery(mMap);
       } catch (err) {

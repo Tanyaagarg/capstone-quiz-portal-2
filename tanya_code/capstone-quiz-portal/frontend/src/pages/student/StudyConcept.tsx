@@ -79,7 +79,7 @@ export const StudyConcept: React.FC = () => {
 
         const allTopics = [...(dash.strongTopics || []), ...(dash.weakTopics || []), ...(dash.improvingTopics || [])];
         const tInfo = allTopics.find((t: any) => t.topicId === topicId);
-        setTopicMastery(tInfo?.averageScore ?? 0);
+        setTopicMastery(tInfo?.mastery ?? tInfo?.averageScore ?? 0);
       } catch (err) {
         console.error(err);
         setError('Failed to load module content.');

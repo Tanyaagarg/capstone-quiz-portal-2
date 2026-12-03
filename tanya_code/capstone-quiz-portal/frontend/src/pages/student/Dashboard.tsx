@@ -26,6 +26,8 @@ interface TopicInfo {
   topicName: string;
   chapterName: string;
   averageScore: number;
+  mastery?: number; // BKT P(known) in % (score-based for topics without BKT yet)
+  masterySource?: 'bkt' | 'score';
   attemptsCount: number;
 }
 
@@ -78,7 +80,7 @@ export const StudentDashboard: React.FC = () => {
   // Build per-topic mastery map from analytics
   const masteryMap: Record<string, number> = {};
   [...data.strongTopics, ...data.weakTopics, ...data.improvingTopics].forEach(t => {
-    masteryMap[t.topicId] = t.averageScore;
+    masteryMap[t.topicId] = t.mastery ?? t.averageScore;
   });
 
   const formatTime = (seconds: number) => {

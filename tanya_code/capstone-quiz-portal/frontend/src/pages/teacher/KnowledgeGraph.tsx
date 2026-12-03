@@ -13,6 +13,7 @@ interface GraphNode {
     chapter: string;
     mastery: number | null;
     status: 'mastered' | 'learning' | 'weak' | 'unknown';
+    masterySource?: 'bkt' | 'score' | null;
     quizCount: number;
     importance: number;
   };
@@ -319,6 +320,14 @@ export const KnowledgeGraph: React.FC = () => {
                     {masteryLabel(selectedNode.mastery)}
                   </span>
                 </div>
+                {selectedNode.masterySource && (
+                  <div style={{ display: 'flex', justifyContent: 'space-between', color: '#94a3b8' }}>
+                    <span>Model</span>
+                    <span style={{ color: '#f1f5f9' }}>
+                      {selectedNode.masterySource === 'bkt' ? 'BKT P(known)' : 'Quiz scores (no BKT yet)'}
+                    </span>
+                  </div>
+                )}
                 <div style={{ display: 'flex', justifyContent: 'space-between', color: '#94a3b8' }}>
                   <span>Status</span>
                   <span style={{ color: getNodeColor(selectedNode.status), textTransform: 'capitalize', fontWeight: 600 }}>

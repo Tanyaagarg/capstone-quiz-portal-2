@@ -1,52 +1,21 @@
 import { Response } from 'express';
 import prisma from '../config/db';
 import { AuthRequest } from '../middleware/auth';
+import {
+  getTopicMasteryMap,
+  getClassTopicMasteryMap,
+  graphStatus,
+  toPercent,
+  TopicMasteryValue
+} from '../services/topicMasteryService';
 
-async function getStudentTopicMastery(userId: string): Promise<Map<string, number>> {
-  const attempts = await prisma.quizAttempt.findMany({
-    where: { userId, status: 'COMPLETED' },
-    include: { quiz: { include: { questions: true } } }
-  });
-  const topicScores: Map<string, number[]> = new Map();
-  attempts.forEach((att) => {
-    const topicId = att.quiz.topicId;
-    const qCount = att.quiz.questions.length || 1;
-    const pct = ((att.score || 0) / qCount) * 100;
-    if (!topicScores.has(topicId)) topicScores.set(topicId, []);
-    topicScores.get(topicId)!.push(pct);
-  });
-  const mastery = new Map<string, number>();
-  topicScores.forEach((scores, topicId) => {
-    mastery.set(topicId, Math.round(scores.reduce((a, b) => a + b, 0) / scores.length));
-  });
-  return mastery;
-}
-
-async function getClassTopicMastery(): Promise<Map<string, number>> {
-  const attempts = await prisma.quizAttempt.findMany({
-    where: { status: 'COMPLETED' },
-    include: { quiz: { include: { questions: true } } }
-  });
-  const topicScores: Map<string, number[]> = new Map();
-  attempts.forEach((att) => {
-    const topicId = att.quiz.topicId;
-    const qCount = att.quiz.questions.length || 1;
-    const pct = ((att.score || 0) / qCount) * 100;
-    if (!topicScores.has(topicId)) topicScores.set(topicId, []);
-    topicScores.get(topicId)!.push(pct);
-  });
-  const mastery = new Map<string, number>();
-  topicScores.forEach((scores, topicId) => {
-    mastery.set(topicId, Math.round(scores.reduce((a, b) => a + b, 0) / scores.length));
-  });
-  return mastery;
-}
-
-function getMasteryStatus(mastery: number | null): 'mastered' | 'learning' | 'weak' | 'unknown' {
-  if (mastery === null) return 'unknown';
-  if (mastery >= 75) return 'mastered';
-  if (mastery >= 40) return 'learning';
-  return 'weak';
+/** Node fields shared by the class and student graphs (mastery in %). */
+function masteryFields(m: TopicMasteryValue | undefined) {
+  return {
+    mastery: m ? toPercent(m.value) : null,
+    status: graphStatus(m),
+    masterySource: m ? m.source : null
+  };
 }
 
 export const getKnowledgeGraph = async (req: AuthRequest, res: Response) => {
@@ -58,18 +27,16 @@ export const getKnowledgeGraph = async (req: AuthRequest, res: Response) => {
         quizzes: { include: { _count: { select: { questions: true } } } }
       }
     });
-    const classMastery = await getClassTopicMastery();
+    const classMastery = await getClassTopicMasteryMap();
 
     const nodes = topics.map((topic) => {
-      const mastery = classMastery.has(topic.id) ? classMastery.get(topic.id)! : null;
       const quizCount = topic.quizzes.length;
       return {
         data: {
           id: topic.id,
           label: topic.name,
           chapter: topic.chapter.name,
-          mastery,
-          status: getMasteryStatus(mastery),
+          ...masteryFields(classMastery.get(topic.id)),
           quizCount,
           importance: Math.min(0.3 + quizCount * 0.15, 1.0)
         }
@@ -117,18 +84,16 @@ export const getStudentKnowledgeGraph = async (req: AuthRequest, res: Response) 
         quizzes: { include: { _count: { select: { questions: true } } } }
       }
     });
-    const studentMastery = await getStudentTopicMastery(studentId);
+    const studentMastery = await getTopicMasteryMap(studentId);
 
     const nodes = topics.map((topic) => {
-      const mastery = studentMastery.has(topic.id) ? studentMastery.get(topic.id)! : null;
       const quizCount = topic.quizzes.length;
       return {
         data: {
           id: topic.id,
           label: topic.name,
           chapter: topic.chapter.name,
-          mastery,
-          status: getMasteryStatus(mastery),
+          ...masteryFields(studentMastery.get(topic.id)),
           quizCount,
           importance: Math.min(0.3 + quizCount * 0.15, 1.0)
         }
