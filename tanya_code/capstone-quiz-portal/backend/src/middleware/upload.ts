@@ -40,3 +40,17 @@ export const upload = multer({
   limits: { fileSize: 5 * 1024 * 1024 }, // 5MB limit
   fileFilter
 });
+
+// Spreadsheets for bulk chapter/topic import (the image filter above rejects them)
+const spreadsheetFilter = (req: any, file: any, cb: any) => {
+  if (/\.(xlsx|xls|csv)$/i.test(file.originalname)) {
+    return cb(null, true);
+  }
+  cb(new Error('Only spreadsheet files (.xlsx, .xls, .csv) are allowed!'));
+};
+
+export const spreadsheetUpload = multer({
+  storage,
+  limits: { fileSize: 10 * 1024 * 1024 }, // 10MB limit
+  fileFilter: spreadsheetFilter
+});

@@ -52,7 +52,7 @@ export const TeacherDashboard: React.FC = () => {
 
   const handleToggleQuiz = async (quizId: string, currentStatus: boolean) => {
     try {
-      await client.put(`/quizzes/${quizId}/toggle`);
+      await client.put(`/quizzes/${quizId}/toggle`, { isActive: !currentStatus });
       setQuizzes((prev) =>
         prev.map((q) => (q.id === quizId ? { ...q, isActive: !currentStatus } : q))
       );

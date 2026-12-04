@@ -343,15 +343,17 @@ export const submitQuiz = async (req: AuthRequest, res: Response) => {
 export const toggleQuizStatus = async (req: AuthRequest, res: Response) => {
   try {
     const { id } = req.params;
-    const { isActive } = req.body;
+    // isActive is optional: without it the quiz's current status is flipped
+    const { isActive } = req.body || {};
 
-    if (isActive === undefined) {
-      return res.status(400).json({ error: 'isActive Boolean is required.' });
+    const current = await prisma.quiz.findUnique({ where: { id }, select: { isActive: true } });
+    if (!current) {
+      return res.status(404).json({ error: 'Quiz not found.' });
     }
 
     const quiz = await prisma.quiz.update({
       where: { id },
-      data: { isActive: Boolean(isActive) }
+      data: { isActive: isActive === undefined ? !current.isActive : Boolean(isActive) }
     });
 
     return res.json({ message: `Quiz status updated to ${quiz.isActive ? 'Active' : 'Inactive'}`, quiz });
