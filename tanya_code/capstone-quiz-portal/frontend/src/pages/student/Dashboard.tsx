@@ -272,7 +272,12 @@ export const StudentDashboard: React.FC = () => {
       {/* ── Recent Activity ───────────────────── */}
       {data.recentActivity.length > 0 && (
         <>
-          <h2 className="section-heading" style={{ marginBottom: '14px' }}>Recent Attempts</h2>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
+            <h2 className="section-heading" style={{ margin: 0 }}>Recent Attempts</h2>
+            <Link to="/student/history" style={{ fontSize: '13px', fontWeight: 600, color: 'var(--accent)' }}>
+              View all ({data.summary.totalAttempts}) →
+            </Link>
+          </div>
           <div className="table-container" style={{ marginBottom: '24px' }}>
             <table>
               <thead>
