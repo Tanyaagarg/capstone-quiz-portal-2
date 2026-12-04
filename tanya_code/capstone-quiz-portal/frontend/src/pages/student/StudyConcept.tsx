@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef, useCallback } from 'react';
-import { ArrowRight, Bot, Check, ChevronRight, CircleCheck, ClipboardList, LoaderCircle, Lock, Pin } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Bot, Check, ChevronRight, CircleCheck, ClipboardList, LoaderCircle, Lock, Pin, Unlock } from 'lucide-react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 import client from '../../api/client';
@@ -49,17 +49,32 @@ export const StudyConcept: React.FC = () => {
   const [chatInput, setChatInput] = useState('');
   const [chatSending, setChatSending] = useState(false);
   const [hintLevel, setHintLevel] = useState(0);
+  const [prereqBlock, setPrereqBlock] = useState<{ topicId: string; topicName: string; masteryPercent: number | null } | null>(null);
+  const [prereqUnlocked, setPrereqUnlocked] = useState(false);
   const chatEndRef = useRef<HTMLDivElement>(null);
 
   // ── Fetch data ────────────────────────────
   useEffect(() => {
+    setPrereqUnlocked(false);
+    setPrereqBlock(null);
     const fetchAll = async () => {
       try {
-        const [contentRes, chaptersRes, dashRes] = await Promise.all([
+        const [contentRes, chaptersRes, dashRes, pathRes] = await Promise.all([
           client.get(`/study/${topicId}`),
           client.get('/chapters'),
-          client.get('/analytics/student')
+          client.get('/analytics/student'),
+          client.get(`/learning-path/me/${topicId}`).catch(() => ({ data: null }))
         ]);
+
+        const lp = pathRes?.data;
+        if (lp && lp.readyForTarget === false) {
+          const target = lp.weakestUpstream || lp.path?.[0] || null;
+          setPrereqBlock(target ? {
+            topicId: target.topicId,
+            topicName: target.topicName,
+            masteryPercent: target.masteryPercent ?? null
+          } : { topicId: '', topicName: 'earlier prerequisites', masteryPercent: null });
+        }
 
         setContent(contentRes.data);
 
@@ -311,13 +326,58 @@ export const StudyConcept: React.FC = () => {
               Questions adapt to your IRT ability (θ = {userTheta >= 0 ? '+' : ''}{userTheta.toFixed(2)}).
             </p>
 
+            {prereqBlock && !prereqUnlocked && (
+              <div style={{
+                marginBottom: '18px',
+                padding: '16px 18px',
+                borderRadius: '12px',
+                background: 'rgba(217, 119, 6, 0.08)',
+                border: '1px solid rgba(217, 119, 6, 0.35)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '10px'
+              }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 700, fontSize: '14px', color: '#b45309' }}>
+                  <AlertTriangle size={17} /> Prerequisites aren&apos;t strong yet
+                </div>
+                <p style={{ margin: 0, fontSize: '13.5px', color: 'var(--ink)', lineHeight: 1.5 }}>
+                  Your mastery on <strong>{prereqBlock.topicName}</strong>
+                  {prereqBlock.masteryPercent !== null ? ` (${prereqBlock.masteryPercent}%)` : ' (not yet assessed)'} is below the recommended level.
+                  Please complete that prerequisite first before taking this quiz.
+                </p>
+                <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginTop: '2px' }}>
+                  {prereqBlock.topicId && (
+                    <button
+                      type="button"
+                      className="btn btn-primary"
+                      style={{ fontSize: '12.5px', padding: '7px 14px' }}
+                      onClick={() => navigate(`/student/study/${prereqBlock.topicId}`)}
+                    >
+                      Study {prereqBlock.topicName} <ArrowRight size={14} />
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="btn btn-outline"
+                    style={{ fontSize: '12.5px', padding: '7px 14px' }}
+                    onClick={() => setPrereqUnlocked(true)}
+                  >
+                    <Unlock size={14} /> I insist, unlock quiz anyway
+                  </button>
+                </div>
+              </div>
+            )}
+
             {topicDetail?.quizzes && topicDetail.quizzes.length > 0 ? (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                {topicDetail.quizzes.map(quiz => (
+                {topicDetail.quizzes.map(quiz => {
+                  const isLocked = Boolean(prereqBlock && !prereqUnlocked);
+                  return (
                   <div key={quiz.id} style={{
                     background: 'var(--paper-2)', border: '1px solid var(--border)',
                     borderRadius: '12px', padding: '18px 20px',
-                    display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '16px'
+                    display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '16px',
+                    opacity: isLocked ? 0.72 : 1
                   }}>
                     <div>
                       <div style={{ fontWeight: 700, color: 'var(--ink)', fontSize: '15px', marginBottom: '6px' }}>{quiz.title}</div>
@@ -339,12 +399,15 @@ export const StudyConcept: React.FC = () => {
                     <button
                       className="btn btn-primary"
                       style={{ flexShrink: 0 }}
+                      disabled={isLocked}
+                      title={isLocked ? 'Complete prerequisites or click unlock above' : undefined}
                       onClick={() => handleStartQuiz(quiz.id)}
                     >
-                      Start Quiz <ArrowRight size={16} />
+                      {isLocked ? <><Lock size={15} /> Locked</> : <>Start Quiz <ArrowRight size={16} /></>}
                     </button>
                   </div>
-                ))}
+                  );
+                })}
               </div>
             ) : (
               <div style={{
