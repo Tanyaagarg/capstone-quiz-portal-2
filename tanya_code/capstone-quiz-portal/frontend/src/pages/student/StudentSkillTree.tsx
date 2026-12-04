@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react';
+import { Check } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import client from '../../api/client';
 
@@ -295,14 +296,7 @@ export const StudentSkillTree: React.FC = () => {
                 />
                 {/* Learned checkmark */}
                 {isLearned && (
-                  <text
-                    textAnchor="middle"
-                    dominantBaseline="middle"
-                    fontSize={r > 36 ? "14" : "11"}
-                    y={-r + 10}
-                    fill="#047857"
-                    fontWeight="700"
-                  >✓</text>
+                  <Check size={r > 36 ? 14 : 11} x={-(r > 36 ? 7 : 5.5)} y={-r + 10 - (r > 36 ? 7 : 5.5)} stroke="#047857" strokeWidth={3} />
                 )}
                 {/* Label */}
                 <text
@@ -359,7 +353,7 @@ export const StudentSkillTree: React.FC = () => {
                 ? `Mastery: ${tooltip.node.mastery}%`
                 : 'Not attempted yet'}
             </div>
-            <div style={{ fontSize: '11px', opacity: 0.65, marginTop: '2px' }}>Click to open module →</div>
+            <div style={{ fontSize: '11px', opacity: 0.65, marginTop: '2px' }}>Click to open module</div>
           </div>
         )}
 

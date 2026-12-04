@@ -26,9 +26,9 @@ const bootstrap = async () => {
 
     // 3. Start Express Server
     app.listen(PORT, () => {
-      console.log(`\n🚀 Synapse Physics Backend running on port ${PORT}`);
-      console.log(`📁 Uploads: http://localhost:${PORT}/uploads/`);
-      console.log(`❤️  Health: http://localhost:${PORT}/health\n`);
+      console.log(`\nSynapse Physics Backend running on port ${PORT}`);
+      console.log(`Uploads: http://localhost:${PORT}/uploads/`);
+      console.log(`Health: http://localhost:${PORT}/health\n`);
     });
   } catch (error) {
     console.error('Failed to bootstrap backend service:', error);

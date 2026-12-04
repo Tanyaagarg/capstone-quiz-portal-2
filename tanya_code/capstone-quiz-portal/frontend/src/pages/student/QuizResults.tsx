@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { ArrowRight, Bot, Brain, Check, TrendingDown, TrendingUp } from 'lucide-react';
 import { useParams, Link, useLocation } from 'react-router-dom';
 import client, { SERVER_ORIGIN } from '../../api/client';
 import ReactMarkdown from 'react-markdown';
@@ -190,7 +191,7 @@ export const QuizResults: React.FC = () => {
           gap: '20px',
           flexWrap: 'wrap'
         }}>
-          <div style={{ fontSize: '32px' }}>{adaptiveUpdate.thetaDelta >= 0 ? '📈' : '📉'}</div>
+          <div>{adaptiveUpdate.thetaDelta >= 0 ? <TrendingUp size={32} color="#047857" /> : <TrendingDown size={32} color="#b91c1c" />}</div>
           <div style={{ flex: 1 }}>
             <div style={{ fontSize: '12px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--color-text-light)', marginBottom: '4px' }}>
               IRT Ability Score Updated
@@ -199,7 +200,7 @@ export const QuizResults: React.FC = () => {
               <span style={{ fontSize: '20px', fontWeight: 700, color: 'var(--color-text-dark)' }}>
                 θ {adaptiveUpdate.thetaBefore >= 0 ? '+' : ''}{adaptiveUpdate.thetaBefore.toFixed(2)}
               </span>
-              <span style={{ fontSize: '20px', color: 'var(--color-text-light)' }}>→</span>
+              <ArrowRight size={20} color="var(--color-text-light)" />
               <span style={{
                 fontSize: '22px', fontWeight: 700,
                 color: adaptiveUpdate.thetaDelta >= 0 ? '#047857' : '#b91c1c'
@@ -239,7 +240,7 @@ export const QuizResults: React.FC = () => {
       {result.studentStanding && (
         <div className="card" style={{ padding: '24px', marginBottom: '32px', backgroundColor: 'var(--color-surface)', borderLeft: '3px solid var(--color-primary)' }}>
           <h2 style={{ fontSize: '18px', fontWeight: 700, color: 'var(--color-text-dark)', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span>🧠</span> Concept Mastery & Growth
+            <Brain size={20} /> Concept Mastery & Growth
           </h2>
           
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px' }}>
@@ -280,7 +281,7 @@ export const QuizResults: React.FC = () => {
                 </div>
               ) : (
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--color-success-dark)', fontSize: '13px', fontWeight: 500, backgroundColor: 'var(--color-success-bg)', padding: '12px', borderRadius: 'var(--radius-sm)' }}>
-                  <span>✓</span> You have a solid foundation for this topic. No prerequisite gaps detected!
+                  <Check size={16} /> You have a solid foundation for this topic. No prerequisite gaps detected!
                 </div>
               )}
             </div>
@@ -387,7 +388,7 @@ export const QuizResults: React.FC = () => {
 
               {/* Detailed Evaluation Section */}
               <div style={{ marginTop: '16px', background: 'var(--color-primary-light)', padding: '16px', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-primary)', display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
-                <span style={{ fontSize: '20px' }}>🤖</span>
+                <Bot size={22} />
                 <div style={{ width: '100%' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '8px', flexWrap: 'wrap' }}>
                     <h4 style={{ margin: 0, fontSize: '13px', color: 'var(--color-primary-dark)', fontWeight: 700 }}>Personalized AI Evaluation</h4>

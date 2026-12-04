@@ -585,7 +585,7 @@ def _fallback(ctx: TutoringContext, p: StudentProfile) -> str:
     if ctx.mode == "feedback":
         correct = _answer_text(ctx, ctx.correct_answer)
         if ctx.is_correct:
-            lines.append(f"✅ Correct — **{correct}**.")
+            lines.append(f"Correct — **{correct}**.")
         else:
             lines.append(f"Not quite — the correct answer is **{correct}**.")
         if ctx.solution:
