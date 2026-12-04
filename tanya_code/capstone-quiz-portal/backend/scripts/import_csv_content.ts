@@ -79,7 +79,9 @@ async function main() {
   for (const m of material) {
     let chapterId = chapterIds.get(m.chapter);
     if (!chapterId) {
-      chapterId = (await prisma.chapter.create({ data: { name: m.chapter } })).id;
+      // Cognitive diagnostics (e.g. "Fluid Intelligence (Gf)") are not curriculum.
+      const kind = /fluid intelligence|\(gf\)/i.test(m.chapter) ? 'DIAGNOSTIC' : 'CURRICULUM';
+      chapterId = (await prisma.chapter.create({ data: { name: m.chapter, kind } })).id;
       chapterIds.set(m.chapter, chapterId);
     }
 

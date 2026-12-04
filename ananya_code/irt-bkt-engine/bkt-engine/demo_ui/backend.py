@@ -470,6 +470,63 @@ def api_adaptive_next_item(req: CatNextRequest):
     }
 
 
+# ── BKT topic mastery: per-student, per-topic P(known) for the portal ────────
+from adaptive_service.bkt_mastery import BktObservation, BktPrior, update_topic_mastery
+
+
+class BktObservationIn(BaseModel):
+    question_id: str
+    is_correct: bool
+    irt_a: Optional[float] = None
+    irt_b: Optional[float] = None
+    irt_c: Optional[float] = None
+    time_spent: Optional[float] = None  # seconds
+
+
+class BktPriorIn(BaseModel):
+    p_known: float
+    attempt_count: int = 0
+    correct_count: int = 0
+
+
+class BktUpdateRequest(BaseModel):
+    user_id: str
+    topic_id: str
+    theta: float = 0.0               # ability BEFORE this attempt
+    theta_se: Optional[float] = None
+    prior: Optional[BktPriorIn] = None  # stored state; None → seed from IRT
+    observations: List[BktObservationIn]  # this attempt's answers, in order
+
+
+@app.post("/api/v1/mastery/bkt-update")
+def api_bkt_update(req: BktUpdateRequest):
+    """
+    Called by the Node backend after each completed attempt. Runs BKT over the
+    attempt's answers, starting from the stored P(known) for this student and
+    topic (or an IRT-seeded prior the first time), with guess/slip/learn
+    parameters derived from each item's IRT a/b/c at the student's theta.
+    """
+    result = update_topic_mastery(
+        student_id=req.user_id,
+        topic_id=req.topic_id,
+        theta=req.theta,
+        theta_se=req.theta_se,
+        prior=BktPrior(**req.prior.model_dump()) if req.prior else None,
+        observations=[
+            BktObservation(
+                question_id=o.question_id,
+                is_correct=o.is_correct,
+                irt_a=o.irt_a,
+                irt_b=o.irt_b,
+                irt_c=o.irt_c,
+                time_spent_sec=o.time_spent,
+            )
+            for o in req.observations
+        ],
+    )
+    return result.to_dict()
+
+
 from rag.pipeline import tutor as rag_tutor, prerequisite_statuses
 from rag.models import ChatMessage
 

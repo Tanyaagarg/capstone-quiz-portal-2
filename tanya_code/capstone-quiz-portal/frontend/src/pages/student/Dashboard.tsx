@@ -1,7 +1,10 @@
 import React, { useEffect, useState } from 'react';
+import { Check, TrendingUp, Zap } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import client from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
+import RecommendedNext from '../../components/RecommendedNext';
+import MasteryHistoryChart from '../../components/MasteryHistoryChart';
 
 // ── Mastery color ramp helper ─────────────────
 function masteryColor(pct: number): string {
@@ -26,6 +29,8 @@ interface TopicInfo {
   topicName: string;
   chapterName: string;
   averageScore: number;
+  mastery?: number; // BKT P(known) in % (score-based for topics without BKT yet)
+  masterySource?: 'bkt' | 'score';
   attemptsCount: number;
 }
 
@@ -78,7 +83,7 @@ export const StudentDashboard: React.FC = () => {
   // Build per-topic mastery map from analytics
   const masteryMap: Record<string, number> = {};
   [...data.strongTopics, ...data.weakTopics, ...data.improvingTopics].forEach(t => {
-    masteryMap[t.topicId] = t.averageScore;
+    masteryMap[t.topicId] = t.mastery ?? t.averageScore;
   });
 
   const formatTime = (seconds: number) => {
@@ -128,7 +133,7 @@ export const StudentDashboard: React.FC = () => {
               fontWeight: 600,
               color: '#047857'
             }}>
-              <span>📈</span>
+              <TrendingUp size={16} />
               <span>Last session: {data.lastQuizDelta}</span>
             </div>
           )}
@@ -142,6 +147,9 @@ export const StudentDashboard: React.FC = () => {
           </Link>
         </div>
       </div>
+
+      {/* ── Recommended next (learning path) ── */}
+      <RecommendedNext />
 
       {/* ── Stats Row ────────────────────────── */}
       <div className="stat-grid stagger-1">
@@ -174,7 +182,7 @@ export const StudentDashboard: React.FC = () => {
         <div className="card" style={{ borderTop: '3px solid var(--ch-electric)' }}>
           <div className="stat-label">Practice Streak</div>
           <div className="stat-value" style={{ color: 'var(--ch-electric)', marginTop: '6px' }}>
-            ⚡ {data.summary.currentStreak}d
+            <Zap size={26} style={{ verticalAlign: '-4px', marginRight: 4 }} /> {data.summary.currentStreak}d
           </div>
           <div style={{ fontSize: '12px', color: 'var(--ink-muted)', marginTop: '6px' }}>
             Keep going — streaks earn bonus XP
@@ -192,6 +200,9 @@ export const StudentDashboard: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* ── Mastery over time (BKT) ── */}
+      <MasteryHistoryChart />
 
       {/* ── Module Progress ───────────────────── */}
       <h2 className="section-heading" style={{ marginBottom: '16px' }} id="modules">
@@ -240,7 +251,7 @@ export const StudentDashboard: React.FC = () => {
                       color: learned ? '#047857' : 'var(--ink-muted)',
                       border: `1px solid ${learned ? 'rgba(5,150,105,0.2)' : 'var(--border)'}`
                     }}>
-                      {learned ? '✓ Learned' : 'Learn first'}
+                      {learned ? <><Check size={12} style={{ verticalAlign: '-2px' }} /> Learned</> : 'Learn first'}
                     </span>
                     <span style={{
                       fontSize: '11px', fontWeight: 700, padding: '3px 10px', borderRadius: '20px',

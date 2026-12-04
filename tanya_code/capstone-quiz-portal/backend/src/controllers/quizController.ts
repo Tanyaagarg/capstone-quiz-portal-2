@@ -390,15 +390,17 @@ export const submitQuiz = async (req: AuthRequest, res: Response) => {
 export const toggleQuizStatus = async (req: AuthRequest, res: Response) => {
   try {
     const { id } = req.params;
-    const { isActive } = req.body;
+    // isActive is optional: without it the quiz's current status is flipped
+    const { isActive } = req.body || {};
 
-    if (isActive === undefined) {
-      return res.status(400).json({ error: 'isActive Boolean is required.' });
+    const current = await prisma.quiz.findUnique({ where: { id }, select: { isActive: true } });
+    if (!current) {
+      return res.status(404).json({ error: 'Quiz not found.' });
     }
 
     const quiz = await prisma.quiz.update({
       where: { id },
-      data: { isActive: Boolean(isActive) }
+      data: { isActive: isActive === undefined ? !current.isActive : Boolean(isActive) }
     });
 
     return res.json({ message: `Quiz status updated to ${quiz.isActive ? 'Active' : 'Inactive'}`, quiz });
@@ -439,6 +441,12 @@ export const getAttemptResults = async (req: AuthRequest, res: Response) => {
     if (!isTeacher && attempt.userId !== userId) {
       return res.status(403).json({ error: 'Access denied. You cannot view this attempt.' });
     }
+
+    // Responses are saved in parallel, so list them in the order the quiz showed the questions
+    const position = new Map(attempt.quiz.questions.map((q, i) => [q.id, i]));
+    attempt.responses.sort(
+      (a, b) => (position.get(a.questionId) ?? Infinity) - (position.get(b.questionId) ?? Infinity)
+    );
 
     return res.json(attempt);
   } catch (error) {

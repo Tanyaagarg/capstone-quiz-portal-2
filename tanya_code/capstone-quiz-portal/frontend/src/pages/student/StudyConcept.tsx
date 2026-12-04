@@ -1,7 +1,10 @@
 import React, { useEffect, useState, useRef, useCallback } from 'react';
+import { ArrowRight, Bot, Check, ChevronRight, CircleCheck, ClipboardList, LoaderCircle, Lock, Pin } from 'lucide-react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 import client from '../../api/client';
+import LearningPathPanel from '../../components/LearningPathPanel';
+import ConceptsPanel from '../../components/ConceptsPanel';
 
 // ── Types ─────────────────────────────────────
 interface TopicContent { learnText: string; notes: string; examples: string; formula: string; }
@@ -79,7 +82,7 @@ export const StudyConcept: React.FC = () => {
 
         const allTopics = [...(dash.strongTopics || []), ...(dash.weakTopics || []), ...(dash.improvingTopics || [])];
         const tInfo = allTopics.find((t: any) => t.topicId === topicId);
-        setTopicMastery(tInfo?.averageScore ?? 0);
+        setTopicMastery(tInfo?.mastery ?? tInfo?.averageScore ?? 0);
       } catch (err) {
         console.error(err);
         setError('Failed to load module content.');
@@ -194,6 +197,10 @@ export const StudyConcept: React.FC = () => {
         </div>
       </div>
 
+      {/* ── Learning path (multi-hop prerequisites) ── */}
+      {topicId && <LearningPathPanel topicId={topicId} />}
+      {topicId && <ConceptsPanel topicId={topicId} />}
+
       {/* ── XP Burst ────────────────────────── */}
       {showXpBurst && (
         <div style={{
@@ -223,7 +230,7 @@ export const StudyConcept: React.FC = () => {
                 title={locked ? 'Complete the Learn tab first to unlock Practice' : undefined}
               >
                 {labels[tab]}
-                {locked && <span style={{ marginLeft: '6px', fontSize: '10px' }}>🔒</span>}
+                {locked && <Lock size={11} style={{ marginLeft: 6, verticalAlign: '-1px' }} />}
               </button>
             );
           })}
@@ -267,7 +274,7 @@ export const StudyConcept: React.FC = () => {
                   </div>
                 </div>
                 <button className="btn btn-primary" style={{ flexShrink: 0 }} onClick={handleMarkLearned}>
-                  ✓ Mark as Learned
+                  <Check size={16} /> Mark as Learned
                 </button>
               </div>
             ) : (
@@ -281,14 +288,14 @@ export const StudyConcept: React.FC = () => {
                 alignItems: 'center',
                 gap: '10px'
               }}>
-                <span style={{ fontSize: '16px' }}>✅</span>
+                <CircleCheck size={18} color="#047857" />
                 <span style={{ fontSize: '13.5px', fontWeight: 600, color: '#047857' }}>
                   Learned! Practice is now unlocked.{' '}
                   <button
                     onClick={() => setActiveTab('PRACTICE')}
                     style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#059669', fontWeight: 700, textDecoration: 'underline', fontSize: '13.5px' }}
                   >
-                    Take Practice Quiz →
+                    Take Practice Quiz <ArrowRight size={14} style={{ verticalAlign: '-2px' }} />
                   </button>
                 </span>
               </div>
@@ -334,7 +341,7 @@ export const StudyConcept: React.FC = () => {
                       style={{ flexShrink: 0 }}
                       onClick={() => handleStartQuiz(quiz.id)}
                     >
-                      Start Quiz →
+                      Start Quiz <ArrowRight size={16} />
                     </button>
                   </div>
                 ))}
@@ -345,7 +352,7 @@ export const StudyConcept: React.FC = () => {
                 background: 'var(--paper-2)', borderRadius: '12px',
                 border: '1px dashed var(--border-strong)'
               }}>
-                <div style={{ fontSize: '32px', marginBottom: '12px' }}>📋</div>
+                <div style={{ marginBottom: '12px' }}><ClipboardList size={32} /></div>
                 <div style={{ fontWeight: 600, color: 'var(--ink-muted)', fontSize: '14px' }}>
                   No quizzes published for this topic yet.
                 </div>
@@ -404,7 +411,7 @@ export const StudyConcept: React.FC = () => {
             }}>
               {chatMessages.length === 0 && (
                 <div style={{ textAlign: 'center', padding: '40px 20px', color: 'var(--ink-muted)' }}>
-                  <div style={{ fontSize: '32px', marginBottom: '12px' }}>🤖</div>
+                  <div style={{ marginBottom: '12px' }}><Bot size={32} /></div>
                   <div style={{ fontWeight: 600, fontSize: '14px', marginBottom: '6px' }}>Ask me anything about {topicDetail?.name}</div>
                   <div style={{ fontSize: '13px' }}>I'll guide you Socratically — more hints as you get stuck.</div>
                 </div>
@@ -428,7 +435,7 @@ export const StudyConcept: React.FC = () => {
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px', marginTop: '5px' }}>
                         {msg.sources.map((src, i) => (
                           <span key={i} className="citation-chip" title={src.excerpt}>
-                            📌 {src.ref ? `${src.ref} ` : ''}{src.title.split(' — ').slice(-1)[0]}
+                            <Pin size={11} /> {src.ref ? `${src.ref} ` : ''}{src.title.split(' — ').slice(-1)[0]}
                             {src.page ? `, ${src.page}` : ''}
                           </span>
                         ))}
@@ -445,7 +452,7 @@ export const StudyConcept: React.FC = () => {
                           marginTop: '4px', textDecoration: 'underline'
                         }}
                       >
-                        Still stuck? Get a more direct hint →
+                        Still stuck? Get a more direct hint <ArrowRight size={12} style={{ verticalAlign: '-2px' }} />
                       </button>
                     )}
                   </div>
@@ -454,7 +461,7 @@ export const StudyConcept: React.FC = () => {
 
               {chatSending && (
                 <div className="chat-bubble-ai" style={{ alignSelf: 'flex-start' }}>
-                  <span style={{ animation: 'spin 1s linear infinite', display: 'inline-block', fontSize: '14px' }}>⏳</span>
+                  <LoaderCircle size={14} style={{ animation: 'spin 1s linear infinite', verticalAlign: '-2px' }} />
                   {' '}Thinking...
                 </div>
               )}
@@ -508,7 +515,7 @@ const LearnSection: React.FC<{ label: string; text: string }> = ({ label, text }
         }}
       >
         {label}
-        <span style={{ color: 'var(--ink-muted)', fontSize: '12px', transform: open ? 'rotate(90deg)' : 'none', transition: 'transform 0.2s' }}>▶</span>
+        <span style={{ color: 'var(--ink-muted)', fontSize: '12px', transform: open ? 'rotate(90deg)' : 'none', transition: 'transform 0.2s', display: 'inline-flex' }}><ChevronRight size={14} /></span>
       </button>
       {open && (
         <div style={{ padding: '16px 18px', background: '#FFFFFF', borderTop: '1px solid var(--border)' }}>

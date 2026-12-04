@@ -1,6 +1,7 @@
 import prisma from '../config/db';
 import { deleteQuizProgress } from '../config/redis';
 import { AdaptiveService, CatItemPayload, CatStep } from './adaptiveService';
+import { updateBktMastery } from './bktMasteryService';
 
 /**
  * Adaptive quiz (computerised adaptive testing).
@@ -273,8 +274,9 @@ export async function submitAdaptiveAttempt(attemptId: string) {
   const topicId = attempt.quiz.topicId;
 
   const thetaBefore = attempt.user.theta ?? 0;
+  const thetaSeBefore = attempt.user.thetaSe ?? 1;
   let thetaAfter = thetaBefore;
-  let thetaSe = attempt.user.thetaSe ?? 1;
+  let thetaSe = thetaSeBefore;
   let masteryProbability = 0.5;
   let prerequisiteGaps: string[] = [];
   let possibleGaps: string[] = [];
@@ -315,6 +317,23 @@ export async function submitAdaptiveAttempt(attemptId: string) {
     }
   }
 
+  // BKT topic mastery over the answers in the order they were served.
+  const bkt = await updateBktMastery({
+    userId: attempt.userId,
+    topicId,
+    quizAttemptId: attemptId,
+    thetaBefore,
+    thetaSeBefore,
+    answers: answered.map(x => ({
+      questionId: x.question.id,
+      isCorrect: x.response.selectedAnswer === x.question.correctAnswer,
+      irtA: x.question.irtA,
+      irtB: x.question.irtB,
+      irtC: x.question.irtC,
+      timeSpent: x.response.timeSpent
+    }))
+  });
+
   // Expected score on the whole quiz at the new ability. If the engine was
   // unreachable, fall back to the proportion correct scaled to the quiz size.
   const score = evaluated
@@ -332,6 +351,7 @@ export async function submitAdaptiveAttempt(attemptId: string) {
     domainZScores,
     gapSummary,
     topicMasteries,
+    bkt,
     adaptive: true,
     itemsAnswered: answered.length,
     correctAnswered: correct,

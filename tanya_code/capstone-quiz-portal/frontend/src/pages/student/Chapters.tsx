@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { ArrowRight, Check, ChevronRight } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import client from '../../api/client';
 
@@ -58,7 +59,7 @@ export const StudentChapters: React.FC = () => {
         setLearnedTopics(dash.learnedTopics || []);
         const mMap: Record<string, number> = {};
         [...(dash.strongTopics || []), ...(dash.weakTopics || []), ...(dash.improvingTopics || [])].forEach((t: any) => {
-          mMap[t.topicId] = t.averageScore;
+          mMap[t.topicId] = t.mastery ?? t.averageScore;
         });
         setTopicMastery(mMap);
       } catch (err) {
@@ -136,7 +137,7 @@ export const StudentChapters: React.FC = () => {
                     transform: isExpanded ? 'rotate(90deg)' : 'none',
                     transition: 'transform 0.2s',
                     color: 'var(--ink-muted)', fontSize: '13px'
-                  }}>▶</span>
+                  }}><ChevronRight size={14} /></span>
                 </div>
 
                 {isExpanded && (
@@ -179,7 +180,7 @@ export const StudentChapters: React.FC = () => {
                                     color: learned ? '#047857' : 'var(--ink-muted)',
                                     border: `1px solid ${learned ? 'rgba(5,150,105,0.2)' : 'var(--border)'}`
                                   }}>
-                                    {learned ? '✓ Learned' : 'Learn first'}
+                                    {learned ? <><Check size={11} style={{ verticalAlign: '-2px' }} /> Learned</> : 'Learn first'}
                                   </span>
                                   {hasQuiz && (
                                     <span style={{
@@ -225,7 +226,7 @@ export const StudentChapters: React.FC = () => {
                                   style={{ flex: 1, fontSize: '12.5px', padding: '8px 12px' }}
                                   onClick={() => navigate(`/student/study/${topic.id}`)}
                                 >
-                                  {learned ? '→ Open Module' : 'Start Learning'}
+                                  {learned ? <>Open Module <ArrowRight size={14} /></> : 'Start Learning'}
                                 </button>
                                 {hasQuiz && learned && (
                                   <button

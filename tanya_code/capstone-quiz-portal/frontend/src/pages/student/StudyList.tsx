@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { ChevronRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import client from '../../api/client';
 
@@ -74,7 +75,7 @@ export const StudyList: React.FC = () => {
                     {chapter.name}
                   </span>
                   <span style={{ transform: isExpanded ? 'rotate(90deg)' : 'none', transition: 'transform 0.2s', fontWeight: 700, fontSize: '12px' }}>
-                    ▶
+                    <ChevronRight size={14} />
                   </span>
                 </div>
 

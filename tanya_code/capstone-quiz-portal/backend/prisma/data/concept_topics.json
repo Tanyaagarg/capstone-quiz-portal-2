@@ -1,0 +1,110 @@
+{
+  "_about": "Which portal Topic each concept in Synapse_KG_Concepts.xlsx (sheet 02_KG_Concepts) belongs to. Mostly by NCERT section; 'notes' explains each judgement call. Edit here and re-run scripts/import_concepts.ts.",
+  "topics": {
+    "EC": {
+      "topic": "Electric Current and Potential Difference",
+      "concepts": [
+        "E01",
+        "E02",
+        "E05",
+        "E06",
+        "E07",
+        "E08",
+        "E10",
+        "E11",
+        "E24"
+      ]
+    },
+    "OHM": {
+      "topic": "Ohm's Law and Resistance",
+      "concepts": [
+        "E13",
+        "E14",
+        "E16",
+        "E17",
+        "E19",
+        "E20",
+        "E21"
+      ]
+    },
+    "SP": {
+      "topic": "Series and Parallel Combination of Resistors",
+      "concepts": [
+        "E25",
+        "E29",
+        "E33"
+      ]
+    },
+    "HEAT": {
+      "topic": "Heating Effect of Electric Current and Electric Power",
+      "concepts": [
+        "E35",
+        "E36",
+        "E37",
+        "E38",
+        "E39",
+        "E40",
+        "E42",
+        "E43",
+        "E45",
+        "E46",
+        "E50",
+        "E51",
+        "E52"
+      ]
+    },
+    "MF": {
+      "topic": "Magnetic Field and Field Lines",
+      "concepts": [
+        "M01",
+        "M02",
+        "M03",
+        "M04",
+        "M05",
+        "M06"
+      ]
+    },
+    "MFC": {
+      "topic": "Magnetic Field due to a Current-Carrying Conductor",
+      "concepts": [
+        "M08",
+        "M09",
+        "M10",
+        "M12",
+        "M13",
+        "M15",
+        "M17",
+        "M28",
+        "M29",
+        "M30"
+      ]
+    },
+    "FORCE": {
+      "topic": "Force on a Current-Carrying Conductor and Electric Motor",
+      "concepts": [
+        "M18",
+        "M20",
+        "M31",
+        "M32",
+        "M35"
+      ]
+    },
+    "EMI": {
+      "topic": "Electromagnetic Induction and Electric Generator",
+      "concepts": [
+        "M33",
+        "M34"
+      ]
+    }
+  },
+  "notes": {
+    "E24": "Workbook section 11.3, but circuit symbols are taught with circuits (11.1), so placed with Electric Current.",
+    "E43": "No domestic-circuits topic in the portal; fuses/overloading follow from the heating effect.",
+    "E45": "No domestic-circuits topic in the portal; grouped with Heating Effect and Power.",
+    "E46": "No domestic-circuits topic in the portal; grouped with Heating Effect and Power.",
+    "E50": "Moved from Magnetism (M23) by the workbook issue log; grouped with Heating Effect and Power.",
+    "E51": "Moved from Magnetism (M24) by the workbook issue log; grouped with Heating Effect and Power.",
+    "E52": "Moved from Magnetism (M25) by the workbook issue log; grouped with Heating Effect and Power.",
+    "M30": "Workbook section 13.2 and depends on Solenoid (M15), so placed with field due to a conductor."
+  }
+}

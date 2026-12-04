@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react';
+import { Check } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import client from '../../api/client';
 
@@ -9,6 +10,7 @@ interface NodeData {
   chapter: string;
   mastery: number | null;
   status: 'mastered' | 'learning' | 'weak' | 'unknown';
+  masterySource?: 'bkt' | 'score' | null;
   quizCount: number;
 }
 interface EdgeData { id: string; source: string; target: string; }
@@ -151,7 +153,7 @@ export const StudentSkillTree: React.FC = () => {
   if (loading) return <div className="loading animate-fade-in">Building your skill tree...</div>;
   if (error) return <div className="alert alert-danger" style={{ margin: '40px' }}>{error}</div>;
 
-  const masteredCount = nodes.filter(n => (n.data.mastery ?? 0) >= 80).length;
+  const masteredCount = nodes.filter(n => n.data.status === 'mastered').length;
   const totalCount = nodes.length;
 
   return (
@@ -295,14 +297,7 @@ export const StudentSkillTree: React.FC = () => {
                 />
                 {/* Learned checkmark */}
                 {isLearned && (
-                  <text
-                    textAnchor="middle"
-                    dominantBaseline="middle"
-                    fontSize={r > 36 ? "14" : "11"}
-                    y={-r + 10}
-                    fill="#047857"
-                    fontWeight="700"
-                  >✓</text>
+                  <Check size={r > 36 ? 14 : 11} x={-(r > 36 ? 7 : 5.5)} y={-r + 10 - (r > 36 ? 7 : 5.5)} stroke="#047857" strokeWidth={3} />
                 )}
                 {/* Label */}
                 <text
@@ -359,7 +354,7 @@ export const StudentSkillTree: React.FC = () => {
                 ? `Mastery: ${tooltip.node.mastery}%`
                 : 'Not attempted yet'}
             </div>
-            <div style={{ fontSize: '11px', opacity: 0.65, marginTop: '2px' }}>Click to open module →</div>
+            <div style={{ fontSize: '11px', opacity: 0.65, marginTop: '2px' }}>Click to open module</div>
           </div>
         )}
 
@@ -379,7 +374,7 @@ export const StudentSkillTree: React.FC = () => {
             const ch = n.data.chapter;
             if (!acc[ch]) acc[ch] = { total: 0, mastered: 0 };
             acc[ch].total++;
-            if ((n.data.mastery ?? 0) >= 80) acc[ch].mastered++;
+            if (n.data.status === 'mastered') acc[ch].mastered++;
             return acc;
           }, {} as Record<string, { total: number; mastered: number }>)
         ).map(([ch, stats]) => (

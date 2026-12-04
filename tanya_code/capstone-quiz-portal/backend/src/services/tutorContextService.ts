@@ -1,4 +1,6 @@
 import prisma from '../config/db';
+import { getTopicMasteryMap } from './topicMasteryService';
+import { getUpstreamPrerequisiteStatuses } from './learningPathService';
 
 /**
  * Builds the student-specific context the RAG tutor needs:
@@ -50,34 +52,21 @@ export async function getTopicContext(topicIdOrName?: string | null): Promise<To
   return { topicId: null, topicName: topicIdOrName, chapterName: '' };
 }
 
-/** Score-based mastery (0–1) per topic from the student's completed quiz attempts. */
+/**
+ * Mastery (0–1) per topic for the tutor: BKT P(known) where the student has
+ * it, else the score-based fallback (see topicMasteryService).
+ */
 export async function getStudentTopicMastery(userId: string): Promise<Map<string, number>> {
-  const attempts = await prisma.quizAttempt.findMany({
-    where: { userId, status: 'COMPLETED' },
-    include: { quiz: { include: { questions: { select: { id: true } } } } }
-  });
-  const scores = new Map<string, number[]>();
-  for (const att of attempts) {
-    const n = att.quiz.questions.length || 1;
-    const frac = Math.max(0, Math.min(1, (att.score || 0) / n));
-    const list = scores.get(att.quiz.topicId) || [];
-    list.push(frac);
-    scores.set(att.quiz.topicId, list);
-  }
+  const full = await getTopicMasteryMap(userId);
   const mastery = new Map<string, number>();
-  scores.forEach((list, topicId) => {
-    // Weight recent attempts more: exponential moving average in attempt order.
-    let m = list[0];
-    for (let i = 1; i < list.length; i++) m = 0.6 * list[i] + 0.4 * m;
-    mastery.set(topicId, Math.round(m * 1000) / 1000);
-  });
+  full.forEach((m, topicId) => mastery.set(topicId, Math.round(m.value * 1000) / 1000));
   return mastery;
 }
 
 /**
- * Walk TopicPrerequisite edges for `topicId` and attach the student's mastery
- * of each prerequisite (null when they have never been assessed on it).
- * The Python tutor decides which count as gaps.
+ * Prerequisite statuses for the tutor: every topic up to 3 hops upstream of
+ * `topicId` with the student's mastery (null = never assessed), the weakest
+ * upstream gap first. The Python tutor decides which count as gaps.
  */
 export async function getPrerequisiteStatuses(
   userId: string,
@@ -85,16 +74,8 @@ export async function getPrerequisiteStatuses(
   masteryByTopic?: Map<string, number>
 ): Promise<PrerequisiteStatus[]> {
   if (!topicId) return [];
-  const edges = await prisma.topicPrerequisite.findMany({
-    where: { topicId },
-    include: { prerequisite: true }
-  });
-  if (edges.length === 0) return [];
   const mastery = masteryByTopic || (await getStudentTopicMastery(userId));
-  return edges.map(e => ({
-    name: e.prerequisite.name,
-    mastery: mastery.has(e.prerequisiteId) ? mastery.get(e.prerequisiteId)! : null
-  }));
+  return getUpstreamPrerequisiteStatuses(topicId, mastery, 3);
 }
 
 /** Epoch seconds an attempt was answered (submission time, else start). */

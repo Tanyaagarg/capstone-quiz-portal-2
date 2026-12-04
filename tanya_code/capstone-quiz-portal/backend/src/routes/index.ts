@@ -25,8 +25,11 @@ import {
   getQuizDetailReport
 } from '../controllers/analyticsController';
 import { getKnowledgeGraph, getStudentKnowledgeGraph } from '../controllers/knowledgeGraphController';
+import { getTopicLearningPath, getLearningRecommendations, getNextQuiz } from '../controllers/learningPathController';
+import { getMasteryHistoryHandler } from '../controllers/masteryController';
+import { getConceptsForTopic, getConceptGraphHandler } from '../controllers/conceptController';
 import { authenticateJWT, requireTeacher, requireStudent } from '../middleware/auth';
-import { upload } from '../middleware/upload';
+import { upload, spreadsheetUpload } from '../middleware/upload';
 
 const router = Router();
 
@@ -55,7 +58,7 @@ router.post('/ai/ask', authenticateJWT, askTutor);
 // --- Teacher Only Routes ---
 router.post('/chapters/manual', authenticateJWT, requireTeacher, createChapter);
 router.post('/topics/manual', authenticateJWT, requireTeacher, createTopic);
-router.post('/chapters/import', authenticateJWT, requireTeacher, upload.single('file'), importExcel);
+router.post('/chapters/import', authenticateJWT, requireTeacher, spreadsheetUpload.single('file'), importExcel);
 
 router.get('/quizzes', authenticateJWT, requireTeacher, getQuizzes);
 router.post('/quizzes/create', authenticateJWT, requireTeacher, createQuiz);
@@ -85,5 +88,23 @@ router.get('/knowledge-graph/me', authenticateJWT, requireStudent, async (req: a
   req.params.studentId = req.user?.id;
   return getStudentKnowledgeGraph(req, res);
 });
+
+// Learning paths (multi-hop prerequisites + BKT mastery)
+router.get('/learning-path/me', authenticateJWT, requireStudent, getLearningRecommendations);
+router.get('/learning-path/me/:topicId', authenticateJWT, requireStudent, getTopicLearningPath);
+router.get('/learning-path/student/:studentId', authenticateJWT, requireTeacher, getLearningRecommendations);
+router.get('/learning-path/student/:studentId/:topicId', authenticateJWT, requireTeacher, getTopicLearningPath);
+
+// Next quiz: IRT information x BKT need, prerequisites respected
+router.get('/next-quiz/me', authenticateJWT, requireStudent, getNextQuiz);
+router.get('/next-quiz/student/:studentId', authenticateJWT, requireTeacher, getNextQuiz);
+
+// BKT mastery over time (TopicMasteryEvent)
+router.get('/mastery/history/me', authenticateJWT, requireStudent, getMasteryHistoryHandler);
+router.get('/mastery/history/student/:studentId', authenticateJWT, requireTeacher, getMasteryHistoryHandler);
+
+// Concept layer of the knowledge graph
+router.get('/concepts/graph', authenticateJWT, getConceptGraphHandler);
+router.get('/concepts/topic/:topicId', authenticateJWT, getConceptsForTopic);
 
 export default router;
