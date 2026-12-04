@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
+import { Maximize2, Minus, Network, Plus, RotateCcw } from 'lucide-react';
 import cytoscape from 'cytoscape';
 // @ts-ignore
 import coseBilkent from 'cytoscape-cose-bilkent';
@@ -266,7 +267,7 @@ export const KnowledgeGraph: React.FC = () => {
           )}
           {!loading && nodes.length === 0 && (
             <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', color: '#64748b', textAlign: 'center', padding: '2rem' }}>
-              <div style={{ fontSize: '2.5rem', marginBottom: '1rem', opacity: 0.5 }}>◎</div>
+              <div style={{ marginBottom: '1rem', opacity: 0.5 }}><Network size={40} /></div>
               <h3 style={{ margin: 0, color: '#94a3b8' }}>No topics found</h3>
               <p style={{ margin: '0.5rem 0 0', fontSize: '0.875rem' }}>
                 Upload chapters and topics via Excel in the Chapter Management page to populate this graph.
@@ -278,10 +279,10 @@ export const KnowledgeGraph: React.FC = () => {
           {/* Zoom controls */}
           <div style={{ position: 'absolute', bottom: '1rem', right: '1rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
             {[
-              { label: '+', action: handleZoomIn, title: 'Zoom In' },
-              { label: '−', action: handleZoomOut, title: 'Zoom Out' },
-              { label: '⤢', action: handleFit, title: 'Fit to Screen' },
-              { label: '↺', action: handleReset, title: 'Reset View' },
+              { label: <Plus size={16} />, action: handleZoomIn, title: 'Zoom In' },
+              { label: <Minus size={16} />, action: handleZoomOut, title: 'Zoom Out' },
+              { label: <Maximize2 size={16} />, action: handleFit, title: 'Fit to Screen' },
+              { label: <RotateCcw size={16} />, action: handleReset, title: 'Reset View' },
             ].map(({ label, action, title }) => (
               <button
                 key={title}

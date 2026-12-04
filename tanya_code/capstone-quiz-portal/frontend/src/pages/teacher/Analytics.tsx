@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { ChevronLeft, ChevronRight, FileText, Flag, Hourglass, Target, Timer } from 'lucide-react';
 import { useParams, Link } from 'react-router-dom';
 import client from '../../api/client';
 
@@ -150,7 +151,7 @@ export const Analytics: React.FC = () => {
               Export PTM Report Card (PDF)
             </button>
             <Link to="/teacher/dashboard" className="btn btn-accent" style={{ textTransform: 'none' }}>
-              ◀ Back to Dashboard
+              <ChevronLeft size={16} /> Back to Dashboard
             </Link>
           </div>
         </div>
@@ -158,7 +159,7 @@ export const Analytics: React.FC = () => {
         {/* Aggregate student stats card */}
         <div className="stat-grid">
           <div className="card stat-card" style={{ borderLeft: '3px solid var(--color-primary)' }}>
-            <div className="stat-icon" style={{ backgroundColor: 'var(--color-primary)' }}>🎯</div>
+            <div className="stat-icon" style={{ backgroundColor: 'var(--color-primary)' }}><Target size={20} /></div>
             <div>
               <div className="stat-value">{avgScorePercent}%</div>
               <div className="stat-label">Average Accuracy</div>
@@ -166,7 +167,7 @@ export const Analytics: React.FC = () => {
           </div>
 
           <div className="card stat-card" style={{ borderLeft: '3px solid var(--color-accent)' }}>
-            <div className="stat-icon" style={{ backgroundColor: 'var(--color-accent)' }}>📝</div>
+            <div className="stat-icon" style={{ backgroundColor: 'var(--color-accent)' }}><FileText size={20} /></div>
             <div>
               <div className="stat-value">{totalQuizAttempts}</div>
               <div className="stat-label">Completed Quizzes</div>
@@ -174,7 +175,7 @@ export const Analytics: React.FC = () => {
           </div>
 
           <div className="card stat-card" style={{ borderLeft: '3px solid var(--color-secondary)' }}>
-            <div className="stat-icon" style={{ backgroundColor: 'var(--color-secondary)' }}>⏳</div>
+            <div className="stat-icon" style={{ backgroundColor: 'var(--color-secondary)' }}><Hourglass size={20} /></div>
             <div>
               <div className="stat-value">{formatTime(totalTimeSec)}</div>
               <div className="stat-label">Total Time Spent</div>
@@ -218,7 +219,7 @@ export const Analytics: React.FC = () => {
                           {formatTime(att.timeSpent)}
                         </span>
                         <span style={{ transform: isExpanded ? 'rotate(90deg)' : 'none', transition: 'transform 0.2s', fontWeight: 700, fontSize: '12px' }}>
-                          ▶
+                          <ChevronRight size={14} />
                         </span>
                       </div>
                     </div>
@@ -292,14 +293,14 @@ export const Analytics: React.FC = () => {
             <p className="header-subtitle">{quiz.chapterName} &gt; {quiz.topicName}</p>
           </div>
           <Link to="/teacher/quizzes" className="btn btn-accent" style={{ textTransform: 'none' }}>
-            ◀ Back to Quizzes
+            <ChevronLeft size={16} /> Back to Quizzes
           </Link>
         </div>
 
         {/* Aggregated stats */}
         <div className="stat-grid">
           <div className="card stat-card" style={{ borderLeft: '3px solid var(--color-primary)' }}>
-            <div className="stat-icon" style={{ backgroundColor: 'var(--color-primary)' }}>🎯</div>
+            <div className="stat-icon" style={{ backgroundColor: 'var(--color-primary)' }}><Target size={20} /></div>
             <div>
               <div className="stat-value">{stats.classAccuracyPercent}%</div>
               <div className="stat-label">Class Average Accuracy</div>
@@ -307,7 +308,7 @@ export const Analytics: React.FC = () => {
           </div>
 
           <div className="card stat-card" style={{ borderLeft: '3px solid var(--color-accent)' }}>
-            <div className="stat-icon" style={{ backgroundColor: 'var(--color-accent)' }}>🏁</div>
+            <div className="stat-icon" style={{ backgroundColor: 'var(--color-accent)' }}><Flag size={20} /></div>
             <div>
               <div className="stat-value">{stats.totalAttempts}</div>
               <div className="stat-label">Total Submissions</div>
@@ -315,7 +316,7 @@ export const Analytics: React.FC = () => {
           </div>
 
           <div className="card stat-card" style={{ borderLeft: '3px solid var(--color-secondary)' }}>
-            <div className="stat-icon" style={{ backgroundColor: 'var(--color-secondary)' }}>⏱</div>
+            <div className="stat-icon" style={{ backgroundColor: 'var(--color-secondary)' }}><Timer size={20} /></div>
             <div>
               <div className="stat-value">{formatTime(stats.averageTimeSpent)}</div>
               <div className="stat-label">Average Time Taken</div>

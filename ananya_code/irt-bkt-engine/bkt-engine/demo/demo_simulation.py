@@ -37,7 +37,7 @@ def run_demo():
             
             # get returns (a, b), we want b
             b_val = persona.item_bank.get(q.question_id)[1]
-            correct_str = "✅ Correct" if q.is_correct else "❌ Incorrect"
+            correct_str = "Correct" if q.is_correct else "Incorrect"
             
             rows.append([
                 i,

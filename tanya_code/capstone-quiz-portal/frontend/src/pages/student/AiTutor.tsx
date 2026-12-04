@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { Check } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
 import client from '../../api/client';
 import ReactMarkdown from 'react-markdown';
@@ -151,7 +152,7 @@ export const AiTutor: React.FC = () => {
                 Avg Accuracy: {studentProfile.averageAccuracy}%
               </span>
               <span style={{ color: 'var(--color-primary)', fontSize: '11px', fontWeight: 700 }}>
-                ✓ RAG-Grounded · NCERT Aligned
+                <Check size={12} style={{ verticalAlign: '-2px' }} /> RAG-Grounded · NCERT Aligned
               </span>
             </div>
           );

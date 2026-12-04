@@ -2,9 +2,10 @@ import React from 'react';
 import { NavLink } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import {
-  IconAtom, IconHome, IconBook, IconTree, IconSpark, IconUser,
+  IconHome, IconBook, IconTree, IconSpark, IconUser,
   IconGrid, IconLayers, IconUpload, IconGraph, IconLogout,
 } from './Icons';
+import logo from '../assets/Synapse_logo.png';
 
 const linkClass = ({ isActive }: { isActive: boolean }) => `nav-link ${isActive ? 'active' : ''}`;
 
@@ -22,9 +23,9 @@ export const Sidebar: React.FC = () => {
   return (
     <aside className="sidebar">
       <NavLink to={isTeacher ? '/teacher/dashboard' : '/student/dashboard'} className="brand">
-        <span className="brand-mark"><IconAtom size={18} /></span>
+        <span className="brand-logo"><img src={logo} alt="Synapse logo" /></span>
         <span>
-          <div className="brand-name">Synapse</div>
+          <div className="brand-name brand-name-lg">Synapse</div>
           <div className="brand-sub">Physics · Class 10</div>
         </span>
       </NavLink>

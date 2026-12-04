@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import client from '../api/client';
-import { IconAtom, IconChart, IconSpark, IconShield, IconBook, IconUser } from '../components/Icons';
+import logo from '../assets/Synapse_logo.png';
+import { IconChart, IconSpark, IconShield, IconBook, IconUser } from '../components/Icons';
 
 export const Login: React.FC = () => {
   const [isRegister, setIsRegister] = useState(false);
@@ -65,10 +66,10 @@ export const Login: React.FC = () => {
           <circle cx="100" cy="100" r="5" fill="rgba(224,174,102,0.5)" stroke="none" />
         </svg>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <span className="brand-mark"><IconAtom size={18} /></span>
+        <div className="auth-brand">
+          <span className="brand-logo brand-logo-lg"><img src={logo} alt="Synapse logo" /></span>
           <div>
-            <div className="brand-name">Synapse</div>
+            <div className="brand-name brand-name-xl">Synapse</div>
             <div className="brand-sub">Physics · Class 10</div>
           </div>
         </div>

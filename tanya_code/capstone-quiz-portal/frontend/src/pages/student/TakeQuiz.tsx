@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react';
+import { ArrowRight, Bot, Timer, X } from 'lucide-react';
 import { useParams, useNavigate } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 import client from '../../api/client';
@@ -311,7 +312,7 @@ export const TakeQuiz: React.FC = () => {
         <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
           {/* Circular Countdown Timer */}
           <div style={{ background: 'var(--color-accent-light)', border: '1px solid var(--color-accent)', borderRadius: '12px', padding: '6px 16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span style={{ fontSize: '16px' }}>⏱️</span>
+            <Timer size={20} />
             <div>
               <div style={{ fontSize: '10px', color: 'var(--color-text-light)', fontWeight: 700 }}>TIME REMAINING</div>
               <div style={{ fontSize: '18px', fontWeight: 700, color: 'var(--color-accent-dark)' }}>{formatTimer(timeLeft)}</div>
@@ -323,7 +324,7 @@ export const TakeQuiz: React.FC = () => {
           </button>
 
           <button onClick={handleTriggerAiHint} className="btn btn-primary" style={{ fontSize: '13px' }}>
-            🤖 {(hintLevels[currentQ.id] || 0) === 0 ? 'Socratic AI Hint' : (hintLevels[currentQ.id] || 0) < 3 ? 'Another Hint' : 'Show Hint Again'}
+            <Bot size={16} /> {(hintLevels[currentQ.id] || 0) === 0 ? 'Socratic AI Hint' : (hintLevels[currentQ.id] || 0) < 3 ? 'Another Hint' : 'Show Hint Again'}
           </button>
         </div>
       </header>
@@ -429,7 +430,7 @@ export const TakeQuiz: React.FC = () => {
 
             <div style={{ display: 'flex', gap: '12px' }}>
               <button onClick={handleSaveAndNext} className="btn btn-primary" style={{ fontSize: '14px', padding: '12px 28px' }}>
-                Save & Next ➔
+                Save & Next <ArrowRight size={16} />
               </button>
               <button onClick={handleFinalSubmit} className="btn btn-danger" style={{ fontSize: '14px', padding: '12px 24px' }}>
                 Submit Exam
@@ -512,7 +513,7 @@ export const TakeQuiz: React.FC = () => {
         <div style={{ position: 'fixed', top: 0, right: 0, width: '400px', height: '100vh', background: 'var(--glass-bg)', borderLeft: '1px solid var(--color-border)', padding: '32px', zIndex: 1000, overflowY: 'auto', backdropFilter: 'blur(24px)', boxShadow: '-10px 0 30px rgba(0,0,0,0.1)' }} className="animate-fade-in">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
             <h3 style={{ fontSize: '18px', color: 'var(--color-accent-dark)', fontWeight: 700 }}>Class 10 Physics Formulas</h3>
-            <button onClick={() => setShowFormulaDrawer(false)} className="btn btn-outline" style={{ padding: '6px 12px' }}>✕</button>
+            <button onClick={() => setShowFormulaDrawer(false)} className="btn btn-outline" style={{ padding: '6px 12px' }}><X size={16} /></button>
           </div>
           <div style={{ fontSize: '14px', color: 'var(--color-text)', lineHeight: 1.8 }}>
             <h4 style={{ color: 'var(--color-text-dark)', marginTop: '16px', fontWeight: 700 }}>Electricity</h4>
@@ -537,10 +538,10 @@ export const TakeQuiz: React.FC = () => {
           <div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                <span style={{ fontSize: '24px' }}>🤖</span>
+                <Bot size={26} />
                 <h3 style={{ fontSize: '18px', color: 'var(--color-primary-dark)', margin: 0, fontWeight: 700 }}>Socratic AI Physics Tutor</h3>
               </div>
-              <button onClick={() => setShowAiDrawer(false)} className="btn btn-outline" style={{ padding: '6px 12px' }}>✕</button>
+              <button onClick={() => setShowAiDrawer(false)} className="btn btn-outline" style={{ padding: '6px 12px' }}><X size={16} /></button>
             </div>
 
             {aiLoading ? (
