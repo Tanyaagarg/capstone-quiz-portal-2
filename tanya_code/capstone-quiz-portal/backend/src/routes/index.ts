@@ -25,7 +25,7 @@ import {
 } from '../controllers/analyticsController';
 import { getKnowledgeGraph, getStudentKnowledgeGraph } from '../controllers/knowledgeGraphController';
 import { authenticateJWT, requireTeacher, requireStudent } from '../middleware/auth';
-import { upload } from '../middleware/upload';
+import { upload, spreadsheetUpload } from '../middleware/upload';
 
 const router = Router();
 
@@ -54,7 +54,7 @@ router.post('/ai/ask', authenticateJWT, askTutor);
 // --- Teacher Only Routes ---
 router.post('/chapters/manual', authenticateJWT, requireTeacher, createChapter);
 router.post('/topics/manual', authenticateJWT, requireTeacher, createTopic);
-router.post('/chapters/import', authenticateJWT, requireTeacher, upload.single('file'), importExcel);
+router.post('/chapters/import', authenticateJWT, requireTeacher, spreadsheetUpload.single('file'), importExcel);
 
 router.get('/quizzes', authenticateJWT, requireTeacher, getQuizzes);
 router.post('/quizzes/create', authenticateJWT, requireTeacher, createQuiz);
