@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowRight, Check, ChevronRight } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Check, ChevronRight } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import client from '../../api/client';
 
@@ -42,6 +42,7 @@ export const StudentChapters: React.FC = () => {
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [selectedQuiz, setSelectedQuiz] = useState<QuizInfo | null>(null);
   const [startingQuiz, setStartingQuiz] = useState(false);
+  const [prereqBlock, setPrereqBlock] = useState<{ topicId: string; topicName: string; masteryPercent: number | null } | null>(null);
 
   useEffect(() => {
     const fetchAll = async () => {
@@ -75,9 +76,23 @@ export const StudentChapters: React.FC = () => {
   const toggleChapter = (id: string) =>
     setExpandedChapters(prev => ({ ...prev, [id]: !prev[id] }));
 
-  const handleStartRequest = (quiz: QuizInfo) => {
+  const handleStartRequest = async (quiz: QuizInfo, topicId: string) => {
     setSelectedQuiz(quiz);
+    setPrereqBlock(null);
     setShowConfirmModal(true);
+    try {
+      const res = await client.get(`/learning-path/me/${topicId}`);
+      if (res.data && res.data.readyForTarget === false) {
+        const target = res.data.weakestUpstream || res.data.path?.[0] || null;
+        setPrereqBlock(target ? {
+          topicId: target.topicId,
+          topicName: target.topicName,
+          masteryPercent: target.masteryPercent ?? null
+        } : { topicId: '', topicName: 'earlier prerequisites', masteryPercent: null });
+      }
+    } catch {
+      // Non-blocking fallback if learning-path check fails
+    }
   };
 
   const handleConfirmStart = async () => {
@@ -232,7 +247,7 @@ export const StudentChapters: React.FC = () => {
                                   <button
                                     className="btn btn-outline"
                                     style={{ fontSize: '12px', padding: '8px 12px', flexShrink: 0 }}
-                                    onClick={() => handleStartRequest(topic.quizzes[0])}
+                                    onClick={() => handleStartRequest(topic.quizzes[0], topic.id)}
                                   >
                                     Practice
                                   </button>
@@ -266,12 +281,43 @@ export const StudentChapters: React.FC = () => {
                 : <>{selectedQuiz._count?.questions} questions, {Math.round(selectedQuiz.duration / 60)} minutes.</>}
               {' '}Your progress saves automatically.
             </p>
-            <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end' }}>
+            {prereqBlock && (
+              <div style={{
+                marginBottom: '18px',
+                padding: '12px 14px',
+                borderRadius: '10px',
+                background: 'rgba(217, 119, 6, 0.08)',
+                border: '1px solid rgba(217, 119, 6, 0.35)',
+                fontSize: '13px',
+                lineHeight: 1.5,
+                color: 'var(--ink)'
+              }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 700, color: '#b45309', marginBottom: '4px' }}>
+                  <AlertTriangle size={15} /> Prerequisites aren&apos;t strong yet
+                </div>
+                Your mastery on <strong>{prereqBlock.topicName}</strong>
+                {prereqBlock.masteryPercent !== null ? ` (${prereqBlock.masteryPercent}%)` : ' (not yet assessed)'} is below the recommended level. Please complete that first.
+              </div>
+            )}
+            <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end', flexWrap: 'wrap' }}>
               <button className="btn btn-outline" onClick={() => setShowConfirmModal(false)} disabled={startingQuiz}>
                 Cancel
               </button>
-              <button className="btn btn-primary" onClick={handleConfirmStart} disabled={startingQuiz}>
-                {startingQuiz ? 'Starting...' : 'Begin Quiz'}
+              {prereqBlock?.topicId && (
+                <button
+                  className="btn btn-primary"
+                  onClick={() => { setShowConfirmModal(false); navigate(`/student/study/${prereqBlock.topicId}`); }}
+                  disabled={startingQuiz}
+                >
+                  Study {prereqBlock.topicName} <ArrowRight size={14} />
+                </button>
+              )}
+              <button
+                className={prereqBlock ? 'btn btn-outline' : 'btn btn-primary'}
+                onClick={handleConfirmStart}
+                disabled={startingQuiz}
+              >
+                {startingQuiz ? 'Starting...' : prereqBlock ? 'I insist, Begin Quiz' : 'Begin Quiz'}
               </button>
             </div>
           </div>
