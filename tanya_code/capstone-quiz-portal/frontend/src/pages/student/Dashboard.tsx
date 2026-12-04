@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import client from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
+import RecommendedNext from '../../components/RecommendedNext';
+import MasteryHistoryChart from '../../components/MasteryHistoryChart';
 
 // ── Mastery color ramp helper ─────────────────
 function masteryColor(pct: number): string {
@@ -26,6 +28,8 @@ interface TopicInfo {
   topicName: string;
   chapterName: string;
   averageScore: number;
+  mastery?: number; // BKT P(known) in % (score-based for topics without BKT yet)
+  masterySource?: 'bkt' | 'score';
   attemptsCount: number;
 }
 
@@ -78,7 +82,7 @@ export const StudentDashboard: React.FC = () => {
   // Build per-topic mastery map from analytics
   const masteryMap: Record<string, number> = {};
   [...data.strongTopics, ...data.weakTopics, ...data.improvingTopics].forEach(t => {
-    masteryMap[t.topicId] = t.averageScore;
+    masteryMap[t.topicId] = t.mastery ?? t.averageScore;
   });
 
   const formatTime = (seconds: number) => {
@@ -143,6 +147,9 @@ export const StudentDashboard: React.FC = () => {
         </div>
       </div>
 
+      {/* ── Recommended next (learning path) ── */}
+      <RecommendedNext />
+
       {/* ── Stats Row ────────────────────────── */}
       <div className="stat-grid stagger-1">
         {/* IRT Theta */}
@@ -192,6 +199,9 @@ export const StudentDashboard: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* ── Mastery over time (BKT) ── */}
+      <MasteryHistoryChart />
 
       {/* ── Module Progress ───────────────────── */}
       <h2 className="section-heading" style={{ marginBottom: '16px' }} id="modules">

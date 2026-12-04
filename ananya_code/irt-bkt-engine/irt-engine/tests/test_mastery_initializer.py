@@ -159,3 +159,21 @@ def test_concept_mastery_exposes_intermediate_values_for_debugging():
     assert cm.observed_accuracy == pytest.approx(0.5)
     assert 0.0 < cm.theta_implied_accuracy < 1.0
     assert 0.0 < cm.weight_observed < 1.0
+
+
+def test_accuracy_to_mastery_removes_guessing():
+    from irt.mastery_initializer import accuracy_to_mastery
+    assert accuracy_to_mastery(0.25) == 0.0          # chance level: no evidence of mastery
+    assert accuracy_to_mastery(0.90) == pytest.approx(1.0)
+    assert accuracy_to_mastery(0.10) == 0.0          # below chance clamps to 0
+    assert 0.0 < accuracy_to_mastery(0.6) < 0.6      # always below raw accuracy above chance
+
+
+def test_lucky_guesser_does_not_start_highly_mastered():
+    """A weak student who guesses 3/3 right used to start at ~0.64."""
+    attempts = [ConceptAttempt("C", f"Q{i}", True, "Apply") for i in range(3)]
+    weak = initialize_mastery("S1", _theta(-2.0), attempts).concept_masteries["C"]
+    assert weak.initial_mastery < 0.6
+    # and wrong answers at chance level give low mastery even for an average student
+    chance = [ConceptAttempt("C", f"Q{i}", i == 0, "Apply") for i in range(4)]
+    assert initialize_mastery("S1", _theta(0.0), chance).concept_masteries["C"].initial_mastery < 0.35

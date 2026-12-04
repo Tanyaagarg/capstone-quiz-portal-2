@@ -3,6 +3,7 @@ import prisma from '../config/db';
 import { AdaptiveService } from '../services/adaptiveService';
 import { saveQuizProgress, getQuizProgress } from '../config/redis';
 import { submitQuizAttempt } from '../services/quizService';
+import { currentAdaptiveState, answerAdaptiveQuestion, AdaptiveQuizError } from '../services/adaptiveQuizService';
 import { AuthRequest } from '../middleware/auth';
 import path from 'path';
 import {
@@ -82,6 +83,12 @@ export const getQuizById = async (req: AuthRequest, res: Response) => {
 
     if (!quiz) {
       return res.status(404).json({ error: 'Quiz not found' });
+    }
+
+    // Adaptive quiz: students get questions one at a time from the attempt,
+    // never the whole pool.
+    if (!isTeacher && quiz.adaptive) {
+      return res.json({ ...quiz, questionCount: quiz.questions.length, questions: [] });
     }
 
     // Security: If user is student, we strip the correct answers from questions list
@@ -223,6 +230,15 @@ export const startQuizAttempt = async (req: AuthRequest, res: Response) => {
       }
     });
 
+    if (existingAttempt?.adaptive) {
+      const { questions, ...quizInfo } = existingAttempt.quiz;
+      return res.json({
+        message: 'Resumed existing adaptive quiz attempt',
+        attempt: { ...existingAttempt, quiz: { ...quizInfo, questions: [] } },
+        adaptiveState: await currentAdaptiveState(existingAttempt.id)
+      });
+    }
+
     if (existingAttempt) {
       // Fetch progress from Redis to restore state
       const cachedProgress = await getQuizProgress(existingAttempt.id);
@@ -245,7 +261,8 @@ export const startQuizAttempt = async (req: AuthRequest, res: Response) => {
       data: {
         userId,
         quizId,
-        status: 'IN_PROGRESS'
+        status: 'IN_PROGRESS',
+        adaptive: quiz.adaptive
       },
       include: {
         quiz: {
@@ -255,6 +272,15 @@ export const startQuizAttempt = async (req: AuthRequest, res: Response) => {
         }
       }
     });
+
+    if (newAttempt.adaptive) {
+      const { questions, ...quizInfo } = newAttempt.quiz;
+      return res.status(201).json({
+        message: 'New adaptive quiz attempt started',
+        attempt: { ...newAttempt, quiz: { ...quizInfo, questions: [] } },
+        adaptiveState: await currentAdaptiveState(newAttempt.id)
+      });
+    }
 
     // Save empty cache state in Redis
     const initialProgress = { responses: {} };
@@ -303,6 +329,27 @@ export const autoSaveAttempt = async (req: AuthRequest, res: Response) => {
   } catch (error) {
     console.error('Auto-save progress error:', error);
     return res.status(500).json({ error: 'Failed to auto-save quiz progress.' });
+  }
+};
+
+// Student: answer the current question of an adaptive quiz → next question (or done)
+export const answerAdaptive = async (req: AuthRequest, res: Response) => {
+  try {
+    const userId = req.user?.id;
+    if (!userId) return res.status(401).json({ error: 'Unauthorized' });
+    const state = await answerAdaptiveQuestion(req.params.attemptId, userId, req.body || {});
+    return res.json(state);
+  } catch (error: any) {
+    if (error instanceof AdaptiveQuizError) {
+      if (error.status === 409) {
+        // Stale/double submit: return the current question so the client can resync.
+        const state = await currentAdaptiveState(req.params.attemptId).catch(() => null);
+        return res.status(409).json({ error: error.message, state });
+      }
+      return res.status(error.status).json({ error: error.message });
+    }
+    console.error('Adaptive answer error:', error);
+    return res.status(500).json({ error: 'Failed to record answer.' });
   }
 };
 
@@ -380,7 +427,8 @@ export const getAttemptResults = async (req: AuthRequest, res: Response) => {
           }
         },
         responses: {
-          include: { question: true }
+          include: { question: true },
+          orderBy: { createdAt: 'asc' } // adaptive: the order questions were served
         }
       }
     });
@@ -540,7 +588,8 @@ export const getAttemptEvaluations = async (req: any, res: any) => {
         chapterName: topicCtx.chapterName,
         prerequisites,
         prerequisiteGaps: irtGapNames,
-        questionId: q.id,
+        // Bank id → exact question-bank match (teacher solution, IRT b, shared cache).
+        questionId: q.bankQuestionId || q.id,
         attemptId: attempt.id,
         attemptAt,
         topicHistory

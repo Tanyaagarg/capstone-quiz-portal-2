@@ -81,6 +81,7 @@ export const askTutor = async (req: AuthRequest, res: Response) => {
       topicId: topicCtx.topicId || undefined,
       topicName: topicCtx.topicName,
       chapterName: topicCtx.chapterName,
+      questionId: question ? (question.bankQuestionId || question.id) : undefined,
       questionText: question?.text || questionText || '',
       options: question ? optionsOf(question) : undefined,
       correctAnswer: mode === 'hint' ? question?.correctAnswer : undefined,

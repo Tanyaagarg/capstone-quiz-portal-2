@@ -294,10 +294,21 @@ def _outcomes(con: sqlite3.Connection, student_id: str, topic: str, before: floa
         ).fetchone()
         outcome = None
         if nxt:
-            wrong = con.execute(
-                "SELECT COUNT(*) FROM answer_log WHERE student_id=? AND topic=? AND attempt_id=? AND is_correct=0",
+            # The portal's per-attempt summary is authoritative when present
+            # (adaptive attempts judge success by mastery, not all-correct);
+            # otherwise any wrong answer in that attempt means it didn't help.
+            summary = con.execute(
+                "SELECT is_correct FROM answer_log WHERE student_id=? AND topic=? AND attempt_id=? "
+                "AND question_key='__summary__'",
                 (student_id, topic, nxt["attempt_id"]),
-            ).fetchone()[0]
+            ).fetchone()
+            if summary is not None:
+                wrong = 0 if summary["is_correct"] else 1
+            else:
+                wrong = con.execute(
+                    "SELECT COUNT(*) FROM answer_log WHERE student_id=? AND topic=? AND attempt_id=? AND is_correct=0",
+                    (student_id, topic, nxt["attempt_id"]),
+                ).fetchone()[0]
             outcome = "failed" if wrong else "helped"
         out.append({"approach": lg["approach"], "event_at": lg["event_at"], "outcome": outcome})
     return out

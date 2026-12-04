@@ -201,3 +201,29 @@ def test_average_profile_gets_neutral_prior_and_disabled_by_default() -> None:
     m = load_cluster_priors(DEFAULT_CLUSTER_PRIORS_PATH)
     _, mu, sd = m.predict_prior(m.scaler_mean)
     assert abs(mu) < 0.15 and sd >= 0.6
+
+
+def test_topic_mastery_uses_each_topics_own_answers() -> None:
+    """Acing one domain and failing another must not give both the same mastery."""
+    bank_path = _IRT_BKT_ROOT / "irt-engine" / "data" / "item_bank_chc_v1.json"
+    items = json.loads(bank_path.read_text(encoding="utf-8"))["items"]
+    by_ch: dict = {}
+    for it in items:
+        by_ch.setdefault(it["chapter"], []).append(it["question_id"])
+    strong, weak = "Logical Reasoning", "Working Memory (Gwm)"
+    answers = [AnswerInput(q, "quiz", True) for q in by_ch[strong]] + [
+        AnswerInput(q, "quiz", False) for q in by_ch[weak]
+    ]
+    res = load_default_evaluator().evaluate("u1", current_theta=0.0, answers=answers)
+    assert res.topic_masteries[strong] > 0.8
+    assert res.topic_masteries[weak] < 0.2
+
+
+def test_topic_mastery_lets_a_weak_student_master_a_topic() -> None:
+    """A low stored theta must not cap mastery of a topic the student aced."""
+    bank_path = _IRT_BKT_ROOT / "irt-engine" / "data" / "item_bank_chc_v1.json"
+    items = json.loads(bank_path.read_text(encoding="utf-8"))["items"]
+    qids = [it["question_id"] for it in items if it["chapter"] == "Logical Reasoning"]
+    answers = [AnswerInput(q, "quiz", True) for q in qids]
+    res = load_default_evaluator().evaluate("u1", current_theta=-1.5, current_theta_se=0.3, answers=answers)
+    assert res.topic_masteries["Logical Reasoning"] > 0.6   # was 0.00 before the fix; 10 items, cut 0.62

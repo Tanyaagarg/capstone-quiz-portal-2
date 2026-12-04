@@ -293,3 +293,15 @@ class TestFromIRTFactory:
         params_high = from_irt(theta=2.0,  b=0.0, a=1.0)
         assert params_high.p_g < params_low.p_g
         assert params_high.p_s < params_low.p_s
+
+
+class TestSeedPL0RemovesGuessing:
+    def test_chance_accuracy_is_not_mastery(self):
+        """25% correct on 4-option MCQ is what pure guessing gives: no mastery evidence."""
+        at_chance = seed_p_l0_from_irt(theta=0.0, bloom_difficulties=[0.0], n_correct=5, n_attempted=20)
+        prior_only = seed_p_l0_from_irt(theta=0.0, bloom_difficulties=[0.0], n_correct=0, n_attempted=0)
+        assert at_chance < 0.25 < prior_only
+
+    def test_lucky_guesser_starts_lower_than_raw_accuracy_blend(self):
+        p_l0 = seed_p_l0_from_irt(theta=-2.0, bloom_difficulties=[0.0, 0.0, 0.0], n_correct=3, n_attempted=3)
+        assert p_l0 < 0.6

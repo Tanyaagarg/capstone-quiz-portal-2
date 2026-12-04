@@ -17,6 +17,7 @@ interface ResponseItem {
     optionD: string;
     correctAnswer: 'A' | 'B' | 'C' | 'D';
     imageUrl?: string;
+    difficulty?: string;
   };
 }
 
@@ -24,6 +25,7 @@ interface AttemptResult {
   id: string;
   score: number;
   timeSpent: number;
+  adaptive?: boolean;
   quiz: {
     title: string;
     questions: { id: string }[];
@@ -96,6 +98,12 @@ export const QuizResults: React.FC = () => {
 
   const totalQuestions = result.quiz.questions.length;
   const scorePercent = Math.round((result.score / totalQuestions) * 100);
+  // Adaptive attempts: score is the IRT estimate of correct answers on the
+  // whole quiz; the student answered only some of its questions.
+  const asked = result.responses.filter(r => r.selectedAnswer !== null);
+  const askedCorrect = asked.filter(r => r.selectedAnswer === r.question.correctAnswer).length;
+  const displayScore = result.adaptive ? (Math.round(result.score * 10) / 10).toString() : String(result.score);
+  const questionsSeen = result.adaptive ? (asked.length || 1) : (totalQuestions || 1);
 
   const formatTime = (sec: number) => {
     const mins = Math.floor(sec / 60);
@@ -121,6 +129,11 @@ export const QuizResults: React.FC = () => {
           <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--color-text-light)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
             Results Summary
           </span>
+          {result.adaptive && (
+            <span style={{ marginLeft: '10px', fontSize: '11px', fontWeight: 700, padding: '2px 8px', borderRadius: '20px', background: 'rgba(79,70,229,0.10)', color: '#4338ca', border: '1px solid rgba(79,70,229,0.3)' }}>
+              ⚡ Adaptive quiz
+            </span>
+          )}
           <h1 className="header-title" style={{ fontSize: '24px', marginTop: '4px' }}>{result.quiz.title}</h1>
         </div>
         <Link to="/student/dashboard" className="btn btn-accent" style={{ padding: '8px 16px', fontSize: '13px' }}>
@@ -142,13 +155,19 @@ export const QuizResults: React.FC = () => {
             flexDirection: 'column',
             marginBottom: '16px'
           }}>
-            <span style={{ fontSize: '28px', fontWeight: 700, color: 'var(--color-text-dark)' }}>{result.score}</span>
+            <span style={{ fontSize: '28px', fontWeight: 700, color: 'var(--color-text-dark)' }}>{displayScore}</span>
             <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--color-text-light)' }}>out of {totalQuestions}</span>
           </div>
 
           <h2 style={{ fontSize: '18px', fontWeight: 700, color: 'var(--color-primary-dark)', margin: 0 }}>
-            {scorePercent}% Accuracy
+            {result.adaptive ? `${scorePercent}% estimated score` : `${scorePercent}% Accuracy`}
           </h2>
+          {result.adaptive && (
+            <p style={{ fontSize: '12px', color: 'var(--color-text-light)', marginTop: '6px', textAlign: 'center', maxWidth: '260px' }}>
+              Adaptive quiz: you answered {asked.length} questions chosen for your level ({askedCorrect} correct). The score
+              estimates how many of all {totalQuestions} questions you would get right.
+            </p>
+          )}
           <p style={{ fontSize: '12.5px', color: 'var(--color-text-light)', marginTop: '6px' }}>
             {scorePercent >= 75 ? 'Excellent understanding!' : scorePercent >= 40 ? 'Good effort, keep practicing!' : 'Needs immediate concept review.'}
           </p>
@@ -164,7 +183,7 @@ export const QuizResults: React.FC = () => {
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '14px' }}>
             <span style={{ fontWeight: 600, color: 'var(--color-text-light)' }}>Average Time per Q:</span>
             <span style={{ fontWeight: 700, color: 'var(--color-text-dark)' }}>
-              {Math.round(result.timeSpent / (totalQuestions || 1))}s
+              {Math.round(result.timeSpent / questionsSeen)}s
             </span>
           </div>
 
@@ -299,7 +318,14 @@ export const QuizResults: React.FC = () => {
           return (
             <div key={resp.id} className="card" style={{ borderLeft: `6px solid ${isCorrect ? 'var(--color-success)' : 'var(--color-danger)'}` }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '14px', fontSize: '13px' }}>
-                <span style={{ fontWeight: 700, color: 'var(--color-text-dark)' }}>Question {idx + 1}</span>
+                <span style={{ fontWeight: 700, color: 'var(--color-text-dark)', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  Question {idx + 1}
+                  {result.adaptive && resp.question.difficulty && (
+                    <span className={`badge badge-${resp.question.difficulty.toLowerCase()}`} style={{ fontSize: '10.5px' }}>
+                      {resp.question.difficulty}
+                    </span>
+                  )}
+                </span>
                 <span className={`badge ${isCorrect ? 'badge-easy' : 'badge-hard'}`}>
                   {isCorrect ? 'Correct' : 'Incorrect'}
                 </span>

@@ -1,0 +1,974 @@
+{
+  "_about": "Maps each in-scope calibrated question (Question.bankQuestionId) to 1-2 concept codes from Concept. Primary concept is first.",
+  "questions": {
+    "q_001": {
+      "concepts": [
+        "E02"
+      ]
+    },
+    "q_002": {
+      "concepts": [
+        "E07"
+      ]
+    },
+    "q_003": {
+      "concepts": [
+        "E05"
+      ]
+    },
+    "q_004": {
+      "concepts": [
+        "E08"
+      ]
+    },
+    "q_005": {
+      "concepts": [
+        "E11"
+      ]
+    },
+    "q_006": {
+      "concepts": [
+        "E01"
+      ]
+    },
+    "q_007": {
+      "concepts": [
+        "E02",
+        "E05"
+      ],
+      "reason": "Free electrons carry current in metals (opposite to conventional current)."
+    },
+    "q_008": {
+      "concepts": [
+        "E02"
+      ]
+    },
+    "q_009": {
+      "concepts": [
+        "E08"
+      ]
+    },
+    "q_010": {
+      "concepts": [
+        "E10"
+      ]
+    },
+    "q_011": {
+      "concepts": [
+        "E01"
+      ]
+    },
+    "q_012": {
+      "concepts": [
+        "E06"
+      ]
+    },
+    "q_013": {
+      "concepts": [
+        "E10"
+      ]
+    },
+    "q_014": {
+      "concepts": [
+        "E02"
+      ]
+    },
+    "q_015": {
+      "concepts": [
+        "E08",
+        "E11"
+      ]
+    },
+    "q_016": {
+      "concepts": [
+        "E02",
+        "E06"
+      ],
+      "reason": "Drift vs instant electric field propagation in a closed circuit."
+    },
+    "q_017": {
+      "concepts": [
+        "E02",
+        "E01"
+      ]
+    },
+    "q_018": {
+      "concepts": [
+        "E02",
+        "E08"
+      ]
+    },
+    "q_019": {
+      "concepts": [
+        "E07",
+        "E10"
+      ]
+    },
+    "q_020": {
+      "concepts": [
+        "E08",
+        "E02"
+      ]
+    },
+    "q_021": {
+      "concepts": [
+        "E08"
+      ]
+    },
+    "q_022": {
+      "concepts": [
+        "E02"
+      ]
+    },
+    "q_023": {
+      "concepts": [
+        "E13"
+      ]
+    },
+    "q_024": {
+      "concepts": [
+        "E20"
+      ]
+    },
+    "q_025": {
+      "concepts": [
+        "E16"
+      ]
+    },
+    "q_026": {
+      "concepts": [
+        "E19"
+      ]
+    },
+    "q_027": {
+      "concepts": [
+        "E17"
+      ]
+    },
+    "q_028": {
+      "concepts": [
+        "E14"
+      ]
+    },
+    "q_029": {
+      "concepts": [
+        "E21",
+        "E20"
+      ]
+    },
+    "q_030": {
+      "concepts": [
+        "E13"
+      ]
+    },
+    "q_031": {
+      "concepts": [
+        "E19"
+      ]
+    },
+    "q_032": {
+      "concepts": [
+        "E21",
+        "E20"
+      ]
+    },
+    "q_033": {
+      "concepts": [
+        "E13",
+        "E14"
+      ]
+    },
+    "q_034": {
+      "concepts": [
+        "E16"
+      ]
+    },
+    "q_035": {
+      "concepts": [
+        "E13"
+      ]
+    },
+    "q_036": {
+      "concepts": [
+        "E13"
+      ]
+    },
+    "q_037": {
+      "concepts": [
+        "E20"
+      ]
+    },
+    "q_038": {
+      "concepts": [
+        "E19"
+      ]
+    },
+    "q_039": {
+      "concepts": [
+        "E19"
+      ]
+    },
+    "q_040": {
+      "concepts": [
+        "E19",
+        "E20"
+      ]
+    },
+    "q_041": {
+      "concepts": [
+        "E16",
+        "E13"
+      ]
+    },
+    "q_042": {
+      "concepts": [
+        "E19"
+      ],
+      "reason": "Half-length halves R; parallel combination of two halves gives R/4 (E19 primary in Ohm topic)."
+    },
+    "q_043": {
+      "concepts": [
+        "E19"
+      ]
+    },
+    "q_044": {
+      "concepts": [
+        "E20",
+        "E19"
+      ]
+    },
+    "q_045": {
+      "concepts": [
+        "E25"
+      ]
+    },
+    "q_046": {
+      "concepts": [
+        "E29"
+      ]
+    },
+    "q_047": {
+      "concepts": [
+        "E33",
+        "E29"
+      ]
+    },
+    "q_048": {
+      "concepts": [
+        "E25"
+      ]
+    },
+    "q_049": {
+      "concepts": [
+        "E29"
+      ]
+    },
+    "q_050": {
+      "concepts": [
+        "E25"
+      ]
+    },
+    "q_051": {
+      "concepts": [
+        "E25"
+      ]
+    },
+    "q_052": {
+      "concepts": [
+        "E29"
+      ]
+    },
+    "q_053": {
+      "concepts": [
+        "E29"
+      ]
+    },
+    "q_054": {
+      "concepts": [
+        "E25",
+        "E13"
+      ]
+    },
+    "q_055": {
+      "concepts": [
+        "E25",
+        "E33"
+      ]
+    },
+    "q_056": {
+      "concepts": [
+        "E29",
+        "E13"
+      ]
+    },
+    "q_057": {
+      "concepts": [
+        "E29"
+      ]
+    },
+    "q_058": {
+      "concepts": [
+        "E29",
+        "E13"
+      ]
+    },
+    "q_059": {
+      "concepts": [
+        "E29",
+        "E13"
+      ]
+    },
+    "q_060": {
+      "concepts": [
+        "E29"
+      ]
+    },
+    "q_061": {
+      "concepts": [
+        "E25",
+        "E29"
+      ]
+    },
+    "q_062": {
+      "concepts": [
+        "E25",
+        "E29"
+      ]
+    },
+    "q_063": {
+      "concepts": [
+        "E25",
+        "E14"
+      ],
+      "reason": "Series bulbs share current; lower-wattage bulb has higher resistance (R=V^2/P, E14 prereq)."
+    },
+    "q_064": {
+      "concepts": [
+        "E25",
+        "E29"
+      ]
+    },
+    "q_065": {
+      "concepts": [
+        "E29",
+        "E13"
+      ]
+    },
+    "q_066": {
+      "concepts": [
+        "E25",
+        "E29"
+      ]
+    },
+    "q_067": {
+      "concepts": [
+        "E36"
+      ]
+    },
+    "q_068": {
+      "concepts": [
+        "E42"
+      ]
+    },
+    "q_069": {
+      "concepts": [
+        "E39"
+      ]
+    },
+    "q_070": {
+      "concepts": [
+        "E42"
+      ]
+    },
+    "q_071": {
+      "concepts": [
+        "E40"
+      ]
+    },
+    "q_072": {
+      "concepts": [
+        "E37"
+      ]
+    },
+    "q_073": {
+      "concepts": [
+        "E39",
+        "E46"
+      ]
+    },
+    "q_074": {
+      "concepts": [
+        "E42",
+        "E40"
+      ]
+    },
+    "q_075": {
+      "concepts": [
+        "E40"
+      ]
+    },
+    "q_076": {
+      "concepts": [
+        "E35",
+        "E36"
+      ]
+    },
+    "q_077": {
+      "concepts": [
+        "E36"
+      ]
+    },
+    "q_078": {
+      "concepts": [
+        "E40"
+      ]
+    },
+    "q_079": {
+      "concepts": [
+        "E40"
+      ]
+    },
+    "q_080": {
+      "concepts": [
+        "E42",
+        "E40"
+      ]
+    },
+    "q_081": {
+      "concepts": [
+        "E38"
+      ]
+    },
+    "q_082": {
+      "concepts": [
+        "E36"
+      ]
+    },
+    "q_083": {
+      "concepts": [
+        "E42",
+        "E40"
+      ]
+    },
+    "q_084": {
+      "concepts": [
+        "E40",
+        "E25"
+      ],
+      "reason": "Power ratio across series vs parallel uses P=V^2/R (E40) and series R_eq (E25 prereq)."
+    },
+    "q_085": {
+      "concepts": [
+        "E38",
+        "E37"
+      ]
+    },
+    "q_086": {
+      "concepts": [
+        "E40",
+        "E29"
+      ]
+    },
+    "q_087": {
+      "concepts": [
+        "E40",
+        "E19"
+      ]
+    },
+    "q_088": {
+      "concepts": [
+        "E39",
+        "E40"
+      ]
+    },
+    "q_089": {
+      "concepts": [
+        "M01"
+      ],
+      "reason": "SI unit of magnetic field strength (Tesla) maps to Magnetic Field (M01)."
+    },
+    "q_090": {
+      "concepts": [
+        "M03",
+        "M04"
+      ]
+    },
+    "q_091": {
+      "concepts": [
+        "M02",
+        "M03"
+      ]
+    },
+    "q_092": {
+      "concepts": [
+        "M06"
+      ]
+    },
+    "q_093": {
+      "concepts": [
+        "M05"
+      ]
+    },
+    "q_094": {
+      "concepts": [
+        "M06"
+      ]
+    },
+    "q_095": {
+      "concepts": [
+        "M01"
+      ]
+    },
+    "q_096": {
+      "concepts": [
+        "M02",
+        "M03"
+      ]
+    },
+    "q_097": {
+      "concepts": [
+        "M03",
+        "M04"
+      ]
+    },
+    "q_098": {
+      "concepts": [
+        "M04",
+        "M05"
+      ]
+    },
+    "q_099": {
+      "concepts": [
+        "M05",
+        "M06"
+      ]
+    },
+    "q_100": {
+      "concepts": [
+        "M05",
+        "M06"
+      ]
+    },
+    "q_101": {
+      "concepts": [
+        "M02",
+        "M04"
+      ]
+    },
+    "q_102": {
+      "concepts": [
+        "M02"
+      ],
+      "reason": "Uniform magnetic field representation via parallel field lines (M02 in this topic)."
+    },
+    "q_103": {
+      "concepts": [
+        "M06",
+        "M01"
+      ]
+    },
+    "q_104": {
+      "concepts": [
+        "M05",
+        "M04"
+      ]
+    },
+    "q_105": {
+      "concepts": [
+        "M03",
+        "M04"
+      ]
+    },
+    "q_106": {
+      "concepts": [
+        "M01",
+        "M05"
+      ]
+    },
+    "q_107": {
+      "concepts": [
+        "M02"
+      ]
+    },
+    "q_108": {
+      "concepts": [
+        "M06",
+        "M01"
+      ]
+    },
+    "q_109": {
+      "concepts": [
+        "M03",
+        "M06"
+      ]
+    },
+    "q_110": {
+      "concepts": [
+        "M04",
+        "M01"
+      ],
+      "reason": "Magnetic materials vs non-magnetic metals tested under Bar Magnet / Magnetic Field."
+    },
+    "q_111": {
+      "concepts": [
+        "M09"
+      ]
+    },
+    "q_112": {
+      "concepts": [
+        "M10"
+      ]
+    },
+    "q_113": {
+      "concepts": [
+        "M12",
+        "M10"
+      ]
+    },
+    "q_114": {
+      "concepts": [
+        "M15",
+        "M30"
+      ]
+    },
+    "q_115": {
+      "concepts": [
+        "M10"
+      ]
+    },
+    "q_116": {
+      "concepts": [
+        "M15"
+      ]
+    },
+    "q_117": {
+      "concepts": [
+        "M17"
+      ]
+    },
+    "q_118": {
+      "concepts": [
+        "M10"
+      ]
+    },
+    "q_119": {
+      "concepts": [
+        "M12",
+        "M10"
+      ]
+    },
+    "q_120": {
+      "concepts": [
+        "M13"
+      ]
+    },
+    "q_121": {
+      "concepts": [
+        "M17"
+      ]
+    },
+    "q_122": {
+      "concepts": [
+        "M28",
+        "M09"
+      ]
+    },
+    "q_123": {
+      "concepts": [
+        "M13"
+      ]
+    },
+    "q_124": {
+      "concepts": [
+        "M15",
+        "M17"
+      ]
+    },
+    "q_125": {
+      "concepts": [
+        "M17",
+        "M15"
+      ]
+    },
+    "q_126": {
+      "concepts": [
+        "M12",
+        "M09"
+      ]
+    },
+    "q_127": {
+      "concepts": [
+        "M13",
+        "M12"
+      ]
+    },
+    "q_128": {
+      "concepts": [
+        "M15",
+        "M13"
+      ]
+    },
+    "q_129": {
+      "concepts": [
+        "M17"
+      ]
+    },
+    "q_130": {
+      "concepts": [
+        "M10"
+      ]
+    },
+    "q_131": {
+      "concepts": [
+        "M10",
+        "M12"
+      ]
+    },
+    "q_132": {
+      "concepts": [
+        "M17",
+        "M15"
+      ]
+    },
+    "q_133": {
+      "concepts": [
+        "M20"
+      ]
+    },
+    "q_134": {
+      "concepts": [
+        "M20"
+      ]
+    },
+    "q_135": {
+      "concepts": [
+        "M31"
+      ]
+    },
+    "q_136": {
+      "concepts": [
+        "M18"
+      ]
+    },
+    "q_137": {
+      "concepts": [
+        "M20"
+      ]
+    },
+    "q_138": {
+      "concepts": [
+        "M32"
+      ]
+    },
+    "q_139": {
+      "concepts": [
+        "M18",
+        "M20"
+      ]
+    },
+    "q_140": {
+      "concepts": [
+        "M32"
+      ]
+    },
+    "q_141": {
+      "concepts": [
+        "M20",
+        "M18"
+      ]
+    },
+    "q_142": {
+      "concepts": [
+        "M18",
+        "M20"
+      ]
+    },
+    "q_143": {
+      "concepts": [
+        "M32",
+        "M18"
+      ]
+    },
+    "q_144": {
+      "concepts": [
+        "M18"
+      ]
+    },
+    "q_145": {
+      "concepts": [
+        "M32"
+      ]
+    },
+    "q_146": {
+      "concepts": [
+        "M32",
+        "M17"
+      ]
+    },
+    "q_147": {
+      "concepts": [
+        "M20",
+        "M18"
+      ]
+    },
+    "q_148": {
+      "concepts": [
+        "M32",
+        "M17"
+      ]
+    },
+    "q_149": {
+      "concepts": [
+        "M20",
+        "M18"
+      ]
+    },
+    "q_150": {
+      "concepts": [
+        "M32"
+      ]
+    },
+    "q_151": {
+      "concepts": [
+        "M18"
+      ]
+    },
+    "q_152": {
+      "concepts": [
+        "M18",
+        "M10"
+      ]
+    },
+    "q_153": {
+      "concepts": [
+        "M20",
+        "M18"
+      ]
+    },
+    "q_154": {
+      "concepts": [
+        "M31"
+      ]
+    },
+    "q_155": {
+      "concepts": [
+        "M33"
+      ]
+    },
+    "q_156": {
+      "concepts": [
+        "M33"
+      ],
+      "reason": "Fleming right-hand rule for induced current maps to Electromagnetic Induction (M33)."
+    },
+    "q_157": {
+      "concepts": [
+        "M33"
+      ]
+    },
+    "q_158": {
+      "concepts": [
+        "M34"
+      ],
+      "reason": "Indian AC mains frequency (50 Hz) maps to AC Generator (M34)."
+    },
+    "q_159": {
+      "concepts": [
+        "M34"
+      ]
+    },
+    "q_160": {
+      "concepts": [
+        "M33",
+        "M35"
+      ],
+      "reason": "Galvanometer (M35 prereq) detects small induced current (M33)."
+    },
+    "q_161": {
+      "concepts": [
+        "M33"
+      ]
+    },
+    "q_162": {
+      "concepts": [
+        "M33",
+        "M35"
+      ]
+    },
+    "q_163": {
+      "concepts": [
+        "M33",
+        "M35"
+      ]
+    },
+    "q_164": {
+      "concepts": [
+        "M34"
+      ]
+    },
+    "q_165": {
+      "concepts": [
+        "M33",
+        "M35"
+      ]
+    },
+    "q_166": {
+      "concepts": [
+        "M34"
+      ]
+    },
+    "q_167": {
+      "concepts": [
+        "M33"
+      ]
+    },
+    "q_168": {
+      "concepts": [
+        "M33"
+      ]
+    },
+    "q_169": {
+      "concepts": [
+        "M33"
+      ]
+    },
+    "q_170": {
+      "concepts": [
+        "M34"
+      ]
+    },
+    "q_171": {
+      "concepts": [
+        "M34"
+      ]
+    },
+    "q_172": {
+      "concepts": [
+        "M33",
+        "M35"
+      ]
+    },
+    "q_173": {
+      "concepts": [
+        "M33"
+      ]
+    },
+    "q_174": {
+      "concepts": [
+        "M33"
+      ]
+    },
+    "q_175": {
+      "concepts": [
+        "M34",
+        "M33"
+      ]
+    },
+    "q_176": {
+      "concepts": [
+        "M34",
+        "M33"
+      ]
+    }
+  }
+}

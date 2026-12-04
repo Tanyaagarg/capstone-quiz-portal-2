@@ -13,6 +13,7 @@ import {
   startQuizAttempt,
   autoSaveAttempt,
   submitQuiz,
+  answerAdaptive,
   toggleQuizStatus,
   getAttemptResults,
   getAttemptEvaluations
@@ -24,6 +25,9 @@ import {
   getQuizDetailReport
 } from '../controllers/analyticsController';
 import { getKnowledgeGraph, getStudentKnowledgeGraph } from '../controllers/knowledgeGraphController';
+import { getTopicLearningPath, getLearningRecommendations, getNextQuiz } from '../controllers/learningPathController';
+import { getMasteryHistoryHandler } from '../controllers/masteryController';
+import { getConceptsForTopic, getConceptGraphHandler } from '../controllers/conceptController';
 import { authenticateJWT, requireTeacher, requireStudent } from '../middleware/auth';
 import { upload, spreadsheetUpload } from '../middleware/upload';
 
@@ -74,6 +78,7 @@ router.post('/quizzes/:quizId/start', authenticateJWT, requireStudent, startQuiz
 router.post('/attempts/start', authenticateJWT, requireStudent, startQuizAttempt);
 router.post('/attempts/:attemptId/save', authenticateJWT, requireStudent, autoSaveAttempt);
 router.post('/attempts/:attemptId/submit', authenticateJWT, requireStudent, submitQuiz);
+router.post('/attempts/:attemptId/answer', authenticateJWT, requireStudent, answerAdaptive);
 router.get('/analytics/student', authenticateJWT, requireStudent, getStudentDashboard);
 
 // Knowledge Graph (available to all authenticated users)
@@ -83,5 +88,23 @@ router.get('/knowledge-graph/me', authenticateJWT, requireStudent, async (req: a
   req.params.studentId = req.user?.id;
   return getStudentKnowledgeGraph(req, res);
 });
+
+// Learning paths (multi-hop prerequisites + BKT mastery)
+router.get('/learning-path/me', authenticateJWT, requireStudent, getLearningRecommendations);
+router.get('/learning-path/me/:topicId', authenticateJWT, requireStudent, getTopicLearningPath);
+router.get('/learning-path/student/:studentId', authenticateJWT, requireTeacher, getLearningRecommendations);
+router.get('/learning-path/student/:studentId/:topicId', authenticateJWT, requireTeacher, getTopicLearningPath);
+
+// Next quiz: IRT information x BKT need, prerequisites respected
+router.get('/next-quiz/me', authenticateJWT, requireStudent, getNextQuiz);
+router.get('/next-quiz/student/:studentId', authenticateJWT, requireTeacher, getNextQuiz);
+
+// BKT mastery over time (TopicMasteryEvent)
+router.get('/mastery/history/me', authenticateJWT, requireStudent, getMasteryHistoryHandler);
+router.get('/mastery/history/student/:studentId', authenticateJWT, requireTeacher, getMasteryHistoryHandler);
+
+// Concept layer of the knowledge graph
+router.get('/concepts/graph', authenticateJWT, getConceptGraphHandler);
+router.get('/concepts/topic/:topicId', authenticateJWT, getConceptsForTopic);
 
 export default router;

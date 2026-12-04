@@ -37,6 +37,7 @@ from irt.bloom_mapper import difficulty_for
 from integration.orchestrator import RAGOrchestrator
 from data.seed_questions import get_tagged_questions
 from adaptive_service import AnswerInput, load_default_evaluator
+from adaptive_service.evaluator import portal_items_from_sqlite
 
 app = FastAPI(title="BKT & IRT Interactive Quiz Engine")
 
@@ -92,8 +93,14 @@ for q in questions_data:
     items[q["id"]] = (1.0, b)  # default discrimination a=1.0
 
 item_bank = IRTItemBank(items=items)
+# Portal questions with their IRT parameters (dev.db): per-topic mastery cuts
+# and the overall cut come from the questions students actually take.
+# Restart the backend after re-importing questions.
+_portal_items = portal_items_from_sqlite(_prisma_db)
+print(f"Adaptive evaluator: {len(_portal_items)} portal items with IRT parameters from {_prisma_db.name}")
 adaptive_evaluator = load_default_evaluator(
-    extra_items={qid: (a, b, 0.25) for qid, (a, b) in items.items()}
+    extra_items={qid: (a, b, 0.25) for qid, (a, b) in items.items()},
+    portal_items=_portal_items,
 )
 
 @app.get("/api/quiz")
@@ -333,6 +340,7 @@ class GroundedExplainRequest(BaseModel):
     topic_id: str = ""
     topic_name: str = ""
     chapter_name: str = ""
+    question_id: str = ""             # question-bank id when known (exact match)
     question_text: str = ""
     options: Dict[str, str] = {}
     correct_answer: str = ""          # used privately to keep hints accurate; never revealed
@@ -398,6 +406,127 @@ def api_adaptive_evaluate(req: QuizEvaluationRequest):
         current_theta_se=req.current_theta_se,
     ).to_dict()
 
+# ── Computerised adaptive testing: next question after each answer ───────────
+from adaptive_service.cat import CatConfig, CatItem, expected_score, next_step as cat_next_step
+
+
+class CatItemIn(BaseModel):
+    question_id: str
+    irt_a: float
+    irt_b: float
+    irt_c: Optional[float] = None
+
+
+class CatAnsweredIn(CatItemIn):
+    is_correct: bool
+
+
+class CatNextRequest(BaseModel):
+    current_theta: float = 0.0
+    current_theta_se: float = 1.0
+    answered: List[CatAnsweredIn] = []     # this attempt, in the order they were asked
+    pool: List[CatItemIn]                  # every question the quiz may use
+    history: List[CatAnsweredIn] = []      # earlier answers on this topic (other attempts) → starting point
+    seen_before: List[str] = []            # question ids answered in earlier attempts → avoided
+    min_items: int = 6
+    max_items: int = 12
+    se_target: float = 0.40
+    randomesque: int = 3
+
+
+def _cat_item(x: CatItemIn) -> CatItem:
+    return CatItem(x.question_id, x.irt_a, x.irt_b, x.irt_c if x.irt_c is not None else 0.25)
+
+
+@app.post("/api/v1/adaptive/next-item")
+def api_adaptive_next_item(req: CatNextRequest):
+    """
+    Called by the Node backend after each answer in an adaptive quiz. Returns
+    the running EAP ability estimate and the next question to ask (or done).
+    `expected_score` is the IRT true score on the whole pool at that estimate,
+    which the portal stores as the attempt's score so adaptive and fixed
+    attempts stay comparable.
+    """
+    pool = [_cat_item(x) for x in req.pool]
+    answered = [(_cat_item(x), x.is_correct) for x in req.answered]
+    cfg = CatConfig(min_items=max(1, req.min_items), max_items=max(1, req.max_items),
+                    se_target=req.se_target, randomesque=max(1, req.randomesque))
+    history = [(_cat_item(x), x.is_correct) for x in req.history]
+    step = cat_next_step(answered, pool, req.current_theta, req.current_theta_se, cfg,
+                         history=history, seen_before=req.seen_before)
+    return {
+        "theta": step.theta,
+        "theta_se": step.theta_se,
+        "next_question_id": step.next_question_id,
+        "done": step.done,
+        "reason": step.reason,
+        "n_answered": step.n_answered,
+        "information": step.information,
+        "expected_score": round(expected_score(step.theta, pool), 3),
+        "start_theta": step.start_theta,
+        "start_source": step.start_source,
+        "history_used": step.history_used,
+        "pool_size": len(pool),
+    }
+
+
+# ── BKT topic mastery: per-student, per-topic P(known) for the portal ────────
+from adaptive_service.bkt_mastery import BktObservation, BktPrior, update_topic_mastery
+
+
+class BktObservationIn(BaseModel):
+    question_id: str
+    is_correct: bool
+    irt_a: Optional[float] = None
+    irt_b: Optional[float] = None
+    irt_c: Optional[float] = None
+    time_spent: Optional[float] = None  # seconds
+
+
+class BktPriorIn(BaseModel):
+    p_known: float
+    attempt_count: int = 0
+    correct_count: int = 0
+
+
+class BktUpdateRequest(BaseModel):
+    user_id: str
+    topic_id: str
+    theta: float = 0.0               # ability BEFORE this attempt
+    theta_se: Optional[float] = None
+    prior: Optional[BktPriorIn] = None  # stored state; None → seed from IRT
+    observations: List[BktObservationIn]  # this attempt's answers, in order
+
+
+@app.post("/api/v1/mastery/bkt-update")
+def api_bkt_update(req: BktUpdateRequest):
+    """
+    Called by the Node backend after each completed attempt. Runs BKT over the
+    attempt's answers, starting from the stored P(known) for this student and
+    topic (or an IRT-seeded prior the first time), with guess/slip/learn
+    parameters derived from each item's IRT a/b/c at the student's theta.
+    """
+    result = update_topic_mastery(
+        student_id=req.user_id,
+        topic_id=req.topic_id,
+        theta=req.theta,
+        theta_se=req.theta_se,
+        prior=BktPrior(**req.prior.model_dump()) if req.prior else None,
+        observations=[
+            BktObservation(
+                question_id=o.question_id,
+                is_correct=o.is_correct,
+                irt_a=o.irt_a,
+                irt_b=o.irt_b,
+                irt_c=o.irt_c,
+                time_spent_sec=o.time_spent,
+            )
+            for o in req.observations
+        ],
+    )
+    return result.to_dict()
+
+
 from rag.pipeline import tutor as rag_tutor, prerequisite_statuses
 from rag.models import ChatMessage
 
@@ -440,6 +569,7 @@ def api_grounded_explain(req: GroundedExplainRequest):
             mode=mode,
             topic_name=_topic_name(req.topic_id, req.topic_name),
             chapter_name=req.chapter_name,
+            question_id=req.question_id,
             question_text=req.question_text,
             options=req.options,
             correct_answer=req.correct_answer,

@@ -42,6 +42,9 @@ DOMAIN_TARGET_SCORE = 0.70
 GAP_Z_THRESHOLD = -1.645  # one-sided alpha = 0.05
 MIN_ITEMS_FOR_GAP = 8
 DRIFT_SD = 0.3  # allows real ability change between sessions
+# Prior spread for a single topic's ability around the overall estimate: wide
+# enough that a topic's own answers dominate (same value as cat.topic_start).
+TOPIC_PRIOR_SD = 1.0
 
 DEFAULT_CHC_BANK_PATH = _IRT_ENGINE_DIR / "data" / "item_bank_chc_v1.json"
 DEFAULT_CLUSTER_PRIORS_PATH = _IRT_ENGINE_DIR / "data" / "cluster_priors.json"
@@ -197,6 +200,7 @@ class AdaptiveServiceEvaluator:
         prior_sd: float = 1.0,
         cut_score: float = THETA_MASTERY_CUT_SCORE,
         cluster_priors: Optional[ClusterPriorsModel] = None,
+        overall_items: Optional[Sequence[CalibratedItem]] = None,
     ) -> None:
         self.item_bank = item_bank
         self.prior_sd = prior_sd
@@ -206,8 +210,11 @@ class AdaptiveServiceEvaluator:
             chapter: compute_domain_cut(items, target=DOMAIN_TARGET_SCORE)
             for chapter, items in self.item_bank.items_by_chapter().items()
         }
+        # Overall mastery cut: from the items students actually take (the
+        # portal bank) when given, else from the whole bank.
         self.overall_cut: float = compute_domain_cut(
-            list(self.item_bank._items.values()), target=DOMAIN_TARGET_SCORE
+            list(overall_items) if overall_items else list(self.item_bank._items.values()),
+            target=DOMAIN_TARGET_SCORE,
         )
 
     def evaluate(
@@ -297,7 +304,10 @@ class AdaptiveServiceEvaluator:
         )
         overall_mastery = _p_above_cut(grid, post_all, self.overall_cut)
 
-        # B1: Criterion-referenced mastery P(theta >= cut_k | all calibrated responses)
+        # B1: Criterion-referenced mastery P(theta_k >= cut_k | this topic's responses).
+        # Each topic gets its own posterior from its own answers, centred on the
+        # overall prior but wider (TOPIC_PRIOR_SD), so acing one topic and
+        # failing another gives high and low mastery respectively.
         by_topic: Dict[str, List[AnswerRecord]] = defaultdict(list)
         for ans in calibrated_answers:
             topic_key = self.item_bank.topic_for(ans.question_id, ans.topic_id)
@@ -306,7 +316,13 @@ class AdaptiveServiceEvaluator:
         topic_masteries: Dict[str, float] = {}
         for topic_id in by_topic:
             cut_k = self.domain_cuts.get(topic_id, self.cut_score)
-            topic_masteries[topic_id] = round(_p_above_cut(grid, post_all, cut_k), 4)
+            _, grid_k, post_k = estimate_theta_eap(
+                by_topic[topic_id],
+                params_map,
+                prior_mean=prior_mean,
+                prior_sd=max(prior_sd, TOPIC_PRIOR_SD),
+            )
+            topic_masteries[topic_id] = round(_p_above_cut(grid_k, post_k, cut_k), 4)
 
         # B2: Leave-one-domain-out gap detection (domains with >= MIN_ITEMS_FOR_GAP items)
         domain_z_scores: Dict[str, float] = {}
@@ -395,19 +411,65 @@ class AdaptiveServiceEvaluator:
         )
 
 
+def portal_items_from_sqlite(db_path: str | Path) -> Dict[str, CalibratedItem]:
+    """
+    Read the quiz portal's questions (Prisma SQLite) with their 3PL parameters.
+
+    Each item's `chapter` is set to its portal topic id, so per-topic mastery
+    cuts and `topic_masteries` keys line up with the portal's topic UUIDs.
+    Questions without parameters are skipped. Returns {} if the DB or the
+    IRT columns are missing (older schema).
+    """
+    import sqlite3
+
+    path = Path(db_path)
+    if not path.exists():
+        return {}
+    con = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+    try:
+        rows = con.execute(
+            'SELECT q.id, z.topicId, q.irtA, q.irtB, q.irtC FROM "Question" q '
+            'JOIN "Quiz" z ON z.id = q.quizId WHERE q.irtA IS NOT NULL AND q.irtB IS NOT NULL'
+        ).fetchall()
+    except sqlite3.Error as e:
+        logger.warning("Could not read portal item parameters from %s: %s", path, e)
+        return {}
+    finally:
+        con.close()
+    return {
+        qid: CalibratedItem(
+            question_id=qid, a=float(a), b=float(b),
+            c=float(c) if c is not None else DEFAULT_C_3PL,
+            a_se=0.0, b_se=0.0, chapter=topic_id,
+        )
+        for qid, topic_id, a, b, c in rows
+    }
+
+
 def load_default_evaluator(
     extra_items: Optional[Mapping[str, Tuple[float, float, float]]] = None,
     use_cluster_priors: bool = False,
+    portal_items: Optional[Mapping[str, CalibratedItem]] = None,
 ) -> AdaptiveServiceEvaluator:
     """Create an AdaptiveServiceEvaluator backed by `item_bank_chc_v1.json`.
+
+    `portal_items` (see `portal_items_from_sqlite`) are the questions students
+    actually take: they override same-id entries, get one mastery cut per
+    portal topic, and define the overall mastery cut.
 
     Cluster priors remain disabled by default in production until measured
     numeric profile features replace self-reported learning preferences.
     """
     bank = AdaptiveItemBank.from_json(DEFAULT_CHC_BANK_PATH, extra_items=extra_items)
+    if portal_items:
+        bank._items.update(portal_items)
     priors = (
         load_cluster_priors(DEFAULT_CLUSTER_PRIORS_PATH)
         if use_cluster_priors and DEFAULT_CLUSTER_PRIORS_PATH.exists()
         else None
     )
-    return AdaptiveServiceEvaluator(bank, cluster_priors=priors)
+    return AdaptiveServiceEvaluator(
+        bank,
+        cluster_priors=priors,
+        overall_items=list(portal_items.values()) if portal_items else None,
+    )

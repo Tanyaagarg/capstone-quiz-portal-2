@@ -42,12 +42,15 @@ For a concept c, let:
         probability_correct(a=MASTERY_REFERENCE_DISCRIMINATION,
                              b=bloom_mapper.difficulty_for(bloom_level),
                              theta=student's theta)
+  - observed_mastery(c)      = clamp01((observed_accuracy(c) - g) / (1 - s - g)),
+        the accuracy with lucky guesses (g) and slips (s) removed
+        (config.MASTERY_GUESS_RATE / MASTERY_SLIP_RATE)
   - n(c) = number of attempted responses for concept c
 
 Initial mastery is a precision-weighted (Bayesian shrinkage) blend:
 
     weight_observed = n(c) / (n(c) + K)
-    initial_mastery(c) = weight_observed * observed_accuracy(c)
+    initial_mastery(c) = weight_observed * observed_mastery(c)
                         + (1 - weight_observed) * theta_implied_accuracy(c)
 
 where K = config.MASTERY_PRIOR_STRENGTH is the "effective sample size" of
@@ -91,8 +94,10 @@ from typing import Dict, List, Optional, Sequence
 
 from .bloom_mapper import UnknownBloomLevelError, difficulty_for
 from .config import (
+    MASTERY_GUESS_RATE,
     MASTERY_PRIOR_STRENGTH,
     MASTERY_REFERENCE_DISCRIMINATION,
+    MASTERY_SLIP_RATE,
     SEED_PRIOR_MAX,
     SEED_PRIOR_MIN,
 )
@@ -188,6 +193,17 @@ class MasteryInitializationResult:
         return self.concept_masteries[concept_id].initial_mastery
 
 
+def accuracy_to_mastery(
+    accuracy: float,
+    guess: float = MASTERY_GUESS_RATE,
+    slip: float = MASTERY_SLIP_RATE,
+) -> float:
+    """Invert P(correct) = L(1-s) + (1-L)g: the share of correct answers a
+    student gets includes lucky guesses, so 3/3 by a guesser is weaker
+    evidence of mastery than it looks. Clamped to [0, 1]."""
+    return max(0.0, min(1.0, (accuracy - guess) / (1.0 - slip - guess)))
+
+
 def _theta_implied_accuracy(theta: float, bloom_levels: Sequence[str]) -> float:
     """Mean 2PL P(correct) at `theta`, over each item's Bloom-derived
     difficulty, using theta.py's exact probability_correct() (reused, not
@@ -259,7 +275,8 @@ def initialize_mastery(
         theta_implied = _theta_implied_accuracy(theta, bloom_levels)
 
         weight_observed = n_attempted / (n_attempted + MASTERY_PRIOR_STRENGTH)
-        blended = weight_observed * observed_accuracy + (1 - weight_observed) * theta_implied
+        observed_mastery = accuracy_to_mastery(observed_accuracy)
+        blended = weight_observed * observed_mastery + (1 - weight_observed) * theta_implied
         initial_mastery = _clamp(blended)
 
         concept_masteries[concept_id] = ConceptMastery(

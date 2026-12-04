@@ -1,6 +1,7 @@
 import { Response } from 'express';
 import prisma from '../config/db';
 import { AuthRequest } from '../middleware/auth';
+import { getTopicMasteryMap, toPercent } from '../services/topicMasteryService';
 
 // Student Dashboard: Progress stats and charts
 export const getStudentDashboard = async (req: AuthRequest, res: Response) => {
@@ -101,21 +102,28 @@ export const getStudentDashboard = async (req: AuthRequest, res: Response) => {
     const weakTopics: any[] = [];
     const improvingTopics: any[] = [];
 
+    // Grouped by topic mastery (BKT P(known), score-based fallback), not raw score.
+    const masteryMap = await getTopicMasteryMap(userId);
+
     Object.keys(topicPerformance).forEach((topicId) => {
       const data = topicPerformance[topicId];
       const avg = data.scores.reduce((a, b) => a + b, 0) / data.scores.length;
+      const m = masteryMap.get(topicId);
 
       const info = {
         topicId,
         topicName: data.name,
         chapterName: data.chapterName,
         averageScore: Math.round(avg),
+        mastery: m ? toPercent(m.value) : Math.round(avg),
+        masteryStatus: m ? m.status : null,
+        masterySource: m ? m.source : 'score',
         attemptsCount: data.scores.length
       };
 
-      if (avg >= 75) {
+      if (m?.status === 'MASTERED') {
         strongTopics.push(info);
-      } else if (avg < 40) {
+      } else if (m?.status === 'NEEDS_REVISION') {
         weakTopics.push(info);
       } else {
         improvingTopics.push(info);

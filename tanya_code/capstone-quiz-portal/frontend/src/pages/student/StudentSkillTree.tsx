@@ -9,6 +9,7 @@ interface NodeData {
   chapter: string;
   mastery: number | null;
   status: 'mastered' | 'learning' | 'weak' | 'unknown';
+  masterySource?: 'bkt' | 'score' | null;
   quizCount: number;
 }
 interface EdgeData { id: string; source: string; target: string; }
@@ -151,7 +152,7 @@ export const StudentSkillTree: React.FC = () => {
   if (loading) return <div className="loading animate-fade-in">Building your skill tree...</div>;
   if (error) return <div className="alert alert-danger" style={{ margin: '40px' }}>{error}</div>;
 
-  const masteredCount = nodes.filter(n => (n.data.mastery ?? 0) >= 80).length;
+  const masteredCount = nodes.filter(n => n.data.status === 'mastered').length;
   const totalCount = nodes.length;
 
   return (
@@ -379,7 +380,7 @@ export const StudentSkillTree: React.FC = () => {
             const ch = n.data.chapter;
             if (!acc[ch]) acc[ch] = { total: 0, mastered: 0 };
             acc[ch].total++;
-            if ((n.data.mastery ?? 0) >= 80) acc[ch].mastered++;
+            if (n.data.status === 'mastered') acc[ch].mastered++;
             return acc;
           }, {} as Record<string, { total: number; mastered: number }>)
         ).map(([ch, stats]) => (

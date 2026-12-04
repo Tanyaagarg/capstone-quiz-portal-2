@@ -165,6 +165,14 @@ MIN_STUDENTS_WARN = 50
 SEED_PRIOR_MIN = 0.05
 SEED_PRIOR_MAX = 0.95
 
+# Observed accuracy includes lucky guesses and careless slips, so before it is
+# blended into initial mastery it is converted to a mastery estimate by
+# inverting the BKT emission P(correct) = L(1-s) + (1-L)g:
+#     L = (accuracy - g) / (1 - s - g)
+# g and s mirror the BKT engine's defaults (1/4 for 4-option MCQ, 0.10).
+MASTERY_GUESS_RATE = 0.25
+MASTERY_SLIP_RATE = 0.10
+
 
 def _validate_buckets() -> None:
     missing = set(BLOOM_DIFFICULTY_MAP) - set(BLOOM_DIFFICULTY_BUCKETS)

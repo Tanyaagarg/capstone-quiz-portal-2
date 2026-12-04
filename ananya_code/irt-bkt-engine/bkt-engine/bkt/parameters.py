@@ -335,7 +335,8 @@ def seed_p_l0_from_irt(
 
     Formula (mirrors mastery_initializer.initialize_mastery):
         theta_implied = mean_over_items[ irt_p_correct(theta, b_i, a_ref) ]
-        observed      = n_correct / n_attempted   (or theta_implied if n=0)
+        observed      = clamp01((n_correct/n_attempted - g) / (1 - s - g))
+                        (accuracy → mastery; theta_implied if n=0)
         weight        = n_attempted / (n_attempted + prior_strength)
         p_l0          = clamp( weight × observed + (1−weight) × theta_implied )
 
@@ -387,8 +388,13 @@ def seed_p_l0_from_irt(
         irt_p_correct(theta, b, a_ref, c=c) for b in bloom_difficulties
     ) / len(bloom_difficulties)
 
-    # Observed accuracy (falls back to theta-implied when no attempts recorded)
-    observed = n_correct / n_attempted if n_attempted > 0 else theta_implied
+    # Observed accuracy converted to mastery (removes lucky guesses and slips:
+    # L = (acc - g) / (1 - s - g)); falls back to theta-implied with no attempts.
+    if n_attempted > 0:
+        acc = n_correct / n_attempted
+        observed = max(0.0, min(1.0, (acc - DEFAULT_P_G) / (1.0 - DEFAULT_P_S - DEFAULT_P_G)))
+    else:
+        observed = theta_implied
 
     # Bayesian shrinkage weight
     weight = n_attempted / (n_attempted + eff_prior_strength)
