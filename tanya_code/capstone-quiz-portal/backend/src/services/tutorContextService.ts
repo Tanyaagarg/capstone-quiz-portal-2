@@ -15,6 +15,7 @@ export interface TopicContext {
 }
 
 export interface PrerequisiteStatus {
+  topicId?: string; // lets the portal link to the prerequisite's study page
   name: string;
   mastery: number | null; // 0–1, null = never assessed
 }

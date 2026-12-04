@@ -89,7 +89,7 @@ export async function getUpstreamPrerequisiteStatuses(
   topicId: string,
   masteryByTopic: Map<string, number>,
   maxDepth = 3
-): Promise<{ name: string; mastery: number | null }[]> {
+): Promise<{ topicId: string; name: string; mastery: number | null }[]> {
   const { edges, meta } = await loadGraph();
   const mastery = new Map<string, MasteryInfo>([...masteryByTopic].map(([id, value]) => [id, { value }]));
   const r = buildLearningPath(topicId, edges, mastery, maxDepth);
@@ -98,7 +98,7 @@ export async function getUpstreamPrerequisiteStatuses(
     ...r.upstream.filter(u => u.topicId === first),
     ...r.upstream.filter(u => u.topicId !== first)
   ];
-  return ordered.map(u => ({ name: meta.get(u.topicId)?.name ?? u.topicId, mastery: u.mastery }));
+  return ordered.map(u => ({ topicId: u.topicId, name: meta.get(u.topicId)?.name ?? u.topicId, mastery: u.mastery }));
 }
 
 /**

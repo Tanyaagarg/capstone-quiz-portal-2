@@ -15,6 +15,7 @@ import {
   attemptTime,
   optionsOf
 } from '../services/tutorContextService';
+import { buildAttemptRecommendations } from '../services/studyRecommendationService';
 
 // Teacher: Create a Quiz
 export const createQuiz = async (req: AuthRequest, res: Response) => {
@@ -526,17 +527,36 @@ export const getAttemptEvaluations = async (req: any, res: any) => {
       }
     }
 
+    const topicId = attempt.quiz.topicId;
+    const topicCtx = await getTopicContext(topicId);
+    const masteryByTopic = await getStudentTopicMastery(attempt.userId);
+
+    // Knowledge-graph prerequisites with the student's own mastery of each.
+    const prerequisites = await getPrerequisiteStatuses(attempt.userId, topicId, masteryByTopic);
+
+    // "What to study" for the wrong answers. Cheap (a few DB reads, no LLM) and
+    // depends on the student's *current* mastery, so it is recomputed on every
+    // visit instead of being frozen into the cached tutor feedback.
+    const withRecommendations = async <T extends { sources?: Record<string, any[]> }>(payload: T) => {
+      const wrongQuestionIds = attempt.responses
+        .filter(r => r.selectedAnswer !== r.question.correctAnswer)
+        .map(r => r.questionId);
+      const recs = await buildAttemptRecommendations({
+        wrongQuestionIds,
+        topic: { id: topicCtx.topicId, name: topicCtx.topicName, chapterName: topicCtx.chapterName },
+        prerequisites,
+        quizId: attempt.quizId
+      });
+      return { ...payload, ...recs };
+    };
+
     // Cached tutor feedback from an earlier visit (LLM calls are slow).
     const cached = (storedEval as any).tutorFeedback as
       | { evaluations: Record<string, string>; sources: Record<string, any[]>; checkItems: Record<string, any> }
       | undefined;
     if (cached?.evaluations && Object.keys(cached.evaluations).length === attempt.responses.length) {
-      return res.json(cached);
+      return res.json(await withRecommendations(cached));
     }
-
-    const topicId = attempt.quiz.topicId;
-    const topicCtx = await getTopicContext(topicId);
-    const masteryByTopic = await getStudentTopicMastery(attempt.userId);
 
     // Concept mastery for THIS topic: IRT per-topic mastery if the evaluator
     // produced one, else the overall IRT mastery for the attempt.
@@ -544,9 +564,7 @@ export const getAttemptEvaluations = async (req: any, res: any) => {
     const overallMastery = storedEval.masteryProbability ?? 0.5;
     const conceptMastery = typeof topicMasteries[topicId] === 'number' ? topicMasteries[topicId] : overallMastery;
 
-    // Knowledge-graph prerequisites with the student's own mastery of each,
-    // plus IRT-detected domain gaps (topic IDs → names).
-    const prerequisites = await getPrerequisiteStatuses(attempt.userId, topicId, masteryByTopic);
+    // IRT-detected domain gaps (topic IDs → names).
     const irtGapNames = await topicIdsToNames([
       ...(storedEval.prerequisiteGaps || []),
       ...(storedEval.possibleGaps || [])
@@ -618,7 +636,7 @@ export const getAttemptEvaluations = async (req: any, res: any) => {
       data: { evaluationJson: JSON.stringify({ ...storedEval, tutorFeedback: payload }) }
     }).catch(err => console.warn('Could not cache tutor feedback:', err));
 
-    return res.json(payload);
+    return res.json(await withRecommendations(payload));
   } catch (error) {
     console.error('Failed to get attempt evaluations:', error);
     return res.status(500).json({ error: 'Failed to retrieve evaluations.' });

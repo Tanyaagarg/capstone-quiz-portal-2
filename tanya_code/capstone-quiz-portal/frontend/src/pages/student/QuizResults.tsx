@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowRight, Bot, Brain, Check, TrendingDown, TrendingUp } from 'lucide-react';
+import { ArrowRight, Bot, Brain, Check, ClipboardList, Pin, TrendingDown, TrendingUp } from 'lucide-react';
 import { useParams, Link, useLocation } from 'react-router-dom';
 import client, { SERVER_ORIGIN } from '../../api/client';
 import ReactMarkdown from 'react-markdown';
@@ -40,6 +40,60 @@ interface AttemptResult {
   };
 }
 
+// ── Study recommendations (computed by the backend for wrong answers) ──────
+interface StudySource { ref?: string; title: string; excerpt?: string; page?: string }
+interface StudyLinkItem {
+  kind: 'prerequisite' | 'notes' | 'practice' | 'video' | 'article' | 'video-search';
+  title: string;
+  reason: string;
+  to?: string;   // in-app route
+  href?: string; // external address
+}
+interface QuestionRec {
+  concepts: { code: string; name: string; ncertSection?: string | null; formula?: string | null; misconception?: string | null }[];
+  links: StudyLinkItem[];
+}
+interface StudyPlanStep { text: string; to?: string; href?: string }
+interface EvaluationPayload {
+  evaluations: Record<string, string>;
+  sources?: Record<string, StudySource[]>;
+  recommendations?: Record<string, QuestionRec>;
+  studyPlan?: StudyPlanStep[];
+}
+
+const LINK_LABEL: Record<StudyLinkItem['kind'], string> = {
+  prerequisite: 'Revise first',
+  notes: 'Study notes',
+  practice: 'Practice',
+  video: 'Video',
+  article: 'Article',
+  'video-search': 'Video search'
+};
+
+const StudyLinkRow: React.FC<{ link: StudyLinkItem }> = ({ link }) => {
+  const body = (
+    <>
+      <span style={{ fontSize: '10px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--color-primary-dark)', minWidth: '78px' }}>
+        {LINK_LABEL[link.kind]}
+      </span>
+      <span style={{ flex: 1 }}>
+        <span style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: 'var(--color-text-dark)' }}>
+          {link.title}{link.href ? ' ↗' : ''}
+        </span>
+        <span style={{ display: 'block', fontSize: '12px', color: 'var(--color-text-light)', marginTop: '2px' }}>{link.reason}</span>
+      </span>
+      <ArrowRight size={14} />
+    </>
+  );
+  const style: React.CSSProperties = {
+    display: 'flex', alignItems: 'center', gap: '10px', padding: '8px 12px', textDecoration: 'none',
+    background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', color: 'inherit'
+  };
+  return link.href
+    ? <a href={link.href} target="_blank" rel="noopener noreferrer" style={style}>{body}</a>
+    : <Link to={link.to || '#'} style={style}>{body}</Link>;
+};
+
 interface AdaptiveUpdate {
   thetaBefore: number;
   thetaAfter: number;
@@ -61,7 +115,8 @@ export const QuizResults: React.FC = () => {
   const [result, setResult] = useState<AttemptResult | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [evaluations, setEvaluations] = useState<Record<string, string> | null>(null);
+  const [evalData, setEvalData] = useState<EvaluationPayload | null>(null);
+  const evaluations = evalData?.evaluations ?? null;
   const [evalLoading, setEvalLoading] = useState(false);
 
   useEffect(() => {
@@ -80,14 +135,14 @@ export const QuizResults: React.FC = () => {
   }, [attemptId]);
 
   useEffect(() => {
-    if (result && !evaluations && !evalLoading) {
+    if (result && !evalData && !evalLoading) {
       setEvalLoading(true);
       client.get(`/attempts/${attemptId}/evaluations`)
-        .then(res => setEvaluations(res.data.evaluations))
+        .then(res => setEvalData(res.data))
         .catch(err => console.error("Failed to load evaluations", err))
         .finally(() => setEvalLoading(false));
     }
-  }, [result, attemptId, evaluations, evalLoading]);
+  }, [result, attemptId, evalData, evalLoading]);
 
   if (loading) {
     return <div style={{ fontWeight: 600, padding: '40px', color: 'var(--color-text-light)' }}>Grading your answers...</div>;
@@ -308,6 +363,28 @@ export const QuizResults: React.FC = () => {
         </div>
       )}
 
+      {evalData?.studyPlan && evalData.studyPlan.length > 0 && (
+        <div className="card" style={{ marginBottom: '28px', padding: '20px 24px', borderLeft: '6px solid var(--color-primary)' }}>
+          <h3 style={{ margin: '0 0 4px', fontSize: '16px', fontWeight: 700, color: 'var(--color-text-dark)', display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <ClipboardList size={18} /> Your study plan
+          </h3>
+          <p style={{ margin: '0 0 12px', fontSize: '12.5px', color: 'var(--color-text-light)' }}>
+            Based on the questions you missed, in the order that will help most.
+          </p>
+          <ol style={{ margin: 0, paddingLeft: '20px', display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '13.5px' }}>
+            {evalData.studyPlan.map((step, i) => (
+              <li key={i}>
+                {step.href
+                  ? <a href={step.href} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--color-primary-dark)', fontWeight: 600 }}>{step.text} ↗</a>
+                  : step.to
+                    ? <Link to={step.to} style={{ color: 'var(--color-primary-dark)', fontWeight: 600 }}>{step.text}</Link>
+                    : step.text}
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
+
       <h2 style={{ fontSize: '18px', fontWeight: 700, color: 'var(--color-text-dark)', marginBottom: '20px' }}>
         Question-by-Question Analysis
       </h2>
@@ -442,11 +519,44 @@ export const QuizResults: React.FC = () => {
                       <span style={{ fontStyle: 'italic', color: 'var(--color-text-light)' }}>Generating personalized evaluation...</span>
                     )}
                   </div>
-                  {evaluations && evaluations[resp.question.id] && !isCorrect && (
-                    <div style={{ marginTop: '10px', padding: '8px 12px', borderRadius: '8px', background: 'rgba(79,70,229,0.05)', borderLeft: '3px solid var(--color-primary)', fontSize: '12px', color: 'var(--color-text-light)' }}>
-                      <span style={{ fontWeight: 700, color: 'var(--color-primary-dark)' }}>NCERT-Grounded:</span> This explanation is sourced from the NCERT Class 10 Physics textbook via the RAG vector knowledge base.
-                    </div>
-                  )}
+                  {evaluations && evaluations[resp.question.id] && !isCorrect && (() => {
+                    const refs = evalData?.sources?.[resp.question.id] ?? [];
+                    const rec = evalData?.recommendations?.[resp.question.id];
+                    return (
+                      <>
+                        {refs.length > 0 && (
+                          <details style={{ marginTop: '10px', padding: '8px 12px', borderRadius: '8px', background: 'rgba(79,70,229,0.05)', borderLeft: '3px solid var(--color-primary)', fontSize: '12px', color: 'var(--color-text-light)' }}>
+                            <summary style={{ cursor: 'pointer', fontWeight: 700, color: 'var(--color-primary-dark)' }}>
+                              NCERT-grounded — {refs.length} reference{refs.length === 1 ? '' : 's'} used
+                            </summary>
+                            <ul style={{ margin: '8px 0 0', paddingLeft: '18px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                              {refs.map((r, i) => (
+                                <li key={i}>
+                                  <span style={{ fontWeight: 600, color: 'var(--color-text-dark)' }}>{r.ref} {r.title}{r.page ? ` · ${r.page}` : ''}</span>
+                                  {r.excerpt && <div style={{ marginTop: '2px' }}>{r.excerpt}</div>}
+                                </li>
+                              ))}
+                            </ul>
+                          </details>
+                        )}
+                        {rec && rec.links.length > 0 && (
+                          <div style={{ marginTop: '12px' }}>
+                            <h5 style={{ margin: '0 0 6px', fontSize: '12px', fontWeight: 700, color: 'var(--color-primary-dark)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                              <Pin size={13} /> Recommended study
+                              {rec.concepts.length > 0 && (
+                                <span style={{ fontWeight: 500, color: 'var(--color-text-light)' }}>
+                                  — {rec.concepts.map(c => c.name).join(', ')}
+                                </span>
+                              )}
+                            </h5>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                              {rec.links.map((l, i) => <StudyLinkRow key={i} link={l} />)}
+                            </div>
+                          </div>
+                        )}
+                      </>
+                    );
+                  })()}
                 </div>
               </div>
             </div>
