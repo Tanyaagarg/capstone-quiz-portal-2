@@ -133,21 +133,28 @@ export const getStudentDashboard = async (req: AuthRequest, res: Response) => {
       };
     });
 
-    // Recent activity list
-    const recentActivity = attempts.slice(-5).reverse().map((att) => {
+    // Recent activity list + full attempt history (newest first)
+    const formatAttempt = (att: typeof attempts[number]) => {
       const questionsCount = att.quiz._count?.questions || 1;
+      const score = att.score || 0;
       return {
         attemptId: att.id,
         quizId: att.quiz.id,
         quizTitle: att.quiz.title,
         topicName: att.quiz.topic.name,
-        score: att.score,
+        chapterName: att.quiz.topic.chapter?.name || '',
+        adaptive: att.adaptive,
+        score: Math.round(score * 100) / 100,
         totalQuestions: questionsCount,
-        percentage: Math.round(((att.score || 0) / questionsCount) * 100),
+        percentage: Math.round((score / questionsCount) * 100),
         timeSpent: att.timeSpent,
-        date: att.startedAt
+        date: att.submittedAt || att.startedAt,
+        hasAiFeedback: Boolean(att.evaluationJson && att.evaluationJson.includes('"tutorFeedback"'))
       };
-    });
+    };
+
+    const allAttempts = [...attempts].reverse().map(formatAttempt);
+    const recentActivity = allAttempts.slice(0, 5);
 
     return res.json({
       summary: {
@@ -161,6 +168,7 @@ export const getStudentDashboard = async (req: AuthRequest, res: Response) => {
       improvingTopics,
       progressChart,
       recentActivity,
+      allAttempts,
       theta: user?.theta || 0.0,
       xp: user?.xp || 0,
       learnedTopics: (() => {

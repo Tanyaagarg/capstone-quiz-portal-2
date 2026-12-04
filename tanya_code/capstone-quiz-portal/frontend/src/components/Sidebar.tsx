@@ -3,7 +3,7 @@ import { NavLink } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import {
   IconAtom, IconHome, IconBook, IconTree, IconSpark, IconUser,
-  IconGrid, IconLayers, IconUpload, IconGraph, IconLogout,
+  IconGrid, IconLayers, IconUpload, IconGraph, IconLogout, IconCalendar,
 } from './Icons';
 
 const linkClass = ({ isActive }: { isActive: boolean }) => `nav-link ${isActive ? 'active' : ''}`;
@@ -42,6 +42,7 @@ export const Sidebar: React.FC = () => {
           <>
             <NavLink to="/student/dashboard" className={linkClass}><IconHome />Overview</NavLink>
             <NavLink to="/student/chapters" className={linkClass}><IconBook />My Modules</NavLink>
+            <NavLink to="/student/history" className={linkClass}><IconCalendar />Quiz History</NavLink>
             <NavLink to="/student/skill-tree" className={linkClass}><IconTree />Skill Tree</NavLink>
             <NavLink to="/student/ai-tutor" className={linkClass}><IconSpark />AI Tutor</NavLink>
           </>

@@ -9,6 +9,7 @@ import { StudentDashboard } from './pages/student/Dashboard';
 import { StudentChapters } from './pages/student/Chapters';
 import { TakeQuiz } from './pages/student/TakeQuiz';
 import { QuizResults } from './pages/student/QuizResults';
+import { QuizHistory } from './pages/student/QuizHistory';
 import { TeacherDashboard } from './pages/teacher/Dashboard';
 import { ChapterManagement } from './pages/teacher/ChapterManagement';
 import { QuizManagement } from './pages/teacher/QuizManagement';
@@ -62,6 +63,11 @@ const AppContent: React.FC = () => {
             <Route path="/student/results/:attemptId" element={
               <ProtectedRoute allowedRole="STUDENT">
                 <QuizResults />
+              </ProtectedRoute>
+            } />
+            <Route path="/student/history" element={
+              <ProtectedRoute allowedRole="STUDENT">
+                <QuizHistory />
               </ProtectedRoute>
             } />
             <Route path="/student/study" element={
